@@ -264,17 +264,24 @@ def ingest_raw_items(
     run_id = apify_run_id or f"scan_{uuid4().hex[:10]}"
     inserted: list[ScrapedAd] = []
     skipped = 0
+    seen_hashes: set[str] = set()
 
     for idx, raw in enumerate(items):
         normalized = normalize_apify_item(raw, search_keyword, marketplace, run_id, idx=idx)
+        d_hash = normalized["dedup_hash"]
+        if d_hash in seen_hashes:
+            skipped += 1
+            continue
         existing = (
             db.query(ScrapedAd)
-            .filter(ScrapedAd.dedup_hash == normalized["dedup_hash"])
+            .filter(ScrapedAd.dedup_hash == d_hash)
             .first()
         )
         if existing:
+            seen_hashes.add(d_hash)
             skipped += 1
             continue
+        seen_hashes.add(d_hash)
         ad = ScrapedAd(**normalized)
         db.add(ad)
         inserted.append(ad)

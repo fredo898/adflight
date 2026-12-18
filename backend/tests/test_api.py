@@ -64,7 +64,13 @@ def test_full_creative_pipeline():
                         "stars": 4.9,
                         "reviewsCount": 210,
                         "price": {"value": 199, "currency": "$"},
-                    }
+                    },
+                    {
+                        "asin": "B0TEST9999",
+                        "brand": "RidgeLine",
+                        "headline": "Ultra-Light Rain Shell",
+                        "adType": "Sponsored Brand",
+                    },
                 ],
             },
         )
