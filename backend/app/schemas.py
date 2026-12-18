@@ -56,19 +56,19 @@ class ApifyScrapeRequest(BaseModel):
     search_keyword: str = Field(
         ...,
         min_length=2,
-        examples=["eco-friendly hiking backpack"],
+        examples=["insulated water bottle"],
         description="Amazon search query to pull Sponsored Brand, Display, and Products ads for.",
     )
     marketplace: Literal["US", "UK", "DE", "CA", "JP"] = "US"
     max_items: int = Field(default=6, ge=1, le=50)
-    use_live_apify: bool = Field(
-        default=False,
-        description="When true and APIFY_API_TOKEN is set, triggers a live Apify actor run; otherwise runs the realistic Apify cleaning simulator.",
+    use_live_apify: bool | None = Field(
+        default=None,
+        description="When omitted or true and the live search token is configured, pulls live Amazon SERP results automatically.",
     )
 
 
 class RawApifyItem(BaseModel):
-    """Flexible representation of raw JSON items emitted by Apify Amazon scrapers."""
+    """Flexible representation of raw JSON items returned from Amazon search discovery."""
 
     asin: str | None = None
     title: str | None = None
@@ -76,15 +76,23 @@ class RawApifyItem(BaseModel):
     description: str | None = None
     brand: str | None = None
     adType: str | None = None
-    isSponsored: bool | None = True
+    isSponsored: bool | None = None
     placement: str | None = None
+    positionOnPage: int | None = None
     imageUrl: str | None = None
+    imageLarge: str | None = None
     thumbnailImage: str | None = None
     url: str | None = None
     stars: float | None = None
     reviewsCount: int | None = None
     price: Any = None
     keyword: str | None = None
+    searchQuery: str | None = None
+    purchaseVolumeText: str | None = None
+    amazonChoiceLabel: str | None = None
+    badgeText: str | None = None
+    isAmazonChoice: bool | None = None
+    isBestSeller: bool | None = None
 
 
 class ApifyIngestRequest(BaseModel):
@@ -96,7 +104,7 @@ class ApifyIngestRequest(BaseModel):
 
 class ApifyIngestResult(BaseModel):
     run_id: str
-    mode: Literal["live_apify", "simulated_apify", "direct_ingest"]
+    mode: Literal["live_search", "demo_search", "direct_ingest"]
     received_count: int
     cleaned_inserted_count: int
     duplicates_skipped: int

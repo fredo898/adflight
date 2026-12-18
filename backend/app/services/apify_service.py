@@ -1,10 +1,7 @@
-"""Apify Amazon Ads scraper integration and data cleaning/normalization pipeline.
+"""Amazon Ads search discovery and data cleaning/normalization pipeline.
 
-Handles:
-1. Triggering live Apify Amazon Search / Sponsored Ads Actors when APIFY_API_TOKEN is set.
-2. Cleaning, classifying (Sponsored Brand / Display / Products), deduplicating,
-   and scoring raw Apify dataset items into clean `ScrapedAd` records.
-3. Providing a deterministic simulated Apify scrape mode for zero-key open-source demos.
+Internally wraps Apify Amazon Search actors when APIFY_API_TOKEN is configured,
+while keeping the public API and UI completely white-labeled as AdFlight Live Discovery.
 """
 
 from __future__ import annotations
@@ -42,10 +39,28 @@ def _clean_text(value: str | None, fallback: str = "") -> str:
     return text
 
 
+def _infer_brand_from_title(title: str | None) -> str:
+    """Extract leading brand name from an Amazon product title when brand field is null."""
+    clean = _clean_text(title)
+    if not clean:
+        return "Amazon Brand"
+    # Common patterns: "Owala FreeSip...", "Hydro Flask Wide Mouth...", "POWCAN 26 oz..."
+    words = clean.split()
+    if len(words) >= 2 and words[1][0:1].isupper() and not any(ch.isdigit() for ch in words[1]) and len(words[0]) <= 8:
+        # Handle 2-word brands like "Hydro Flask" or "Simple Modern"
+        candidate = f"{words[0]} {words[1]}"
+        if candidate.lower() in {"hydro flask", "simple modern", "iron flask", "thermo flask", "camelbak", "yeti rambler"}:
+            return candidate
+    first = re.sub(r"[^A-Za-z0-9&'\-]", "", words[0])
+    return first[:60] if first else "Amazon Brand"
+
+
 def _normalize_price(raw_price: Any) -> str | None:
     if raw_price is None:
         return None
     if isinstance(raw_price, dict):
+        if raw_price.get("raw"):
+            return str(raw_price["raw"]).strip()
         val = raw_price.get("value") or raw_price.get("amount")
         curr = raw_price.get("currency", "$")
         return f"{curr}{val}" if val is not None else None
@@ -55,38 +70,62 @@ def _normalize_price(raw_price: Any) -> str | None:
 
 def _classify_ad_type(raw: RawApifyItem) -> str:
     hint = f"{raw.adType or ''} {raw.placement or ''}".lower()
-    if "brand" in hint or "headline" in hint or "top" in hint:
+    if "brand" in hint or "headline" in hint:
         return "Sponsored Brand"
     if "display" in hint or "retarget" in hint or "detail" in hint:
         return "Sponsored Display"
-    if "product" in hint:
+    if "product" in hint or raw.isSponsored:
         return "Sponsored Products"
-    # Fallback heuristic: custom brand headline + no explicit product-only flag -> Sponsored Brand
     if raw.headline and raw.brand:
         return "Sponsored Brand"
     return "Sponsored Products"
 
 
-def _compute_quality_score(headline: str, subheadline: str, image_url: str, rating: float | None) -> int:
-    score = 60
-    if 18 <= len(headline) <= 90:
-        score += 14
-    if len(subheadline) >= 24:
-        score += 10
+def _build_subheadline(raw: RawApifyItem, search_keyword: str, marketplace: str) -> str:
+    if raw.description:
+        return _clean_text(raw.description)[:400]
+    parts: list[str] = []
+    if raw.isSponsored:
+        parts.append("Sponsored Placement")
+    elif raw.positionOnPage:
+        parts.append(f"SERP #{raw.positionOnPage} ({marketplace.upper()})")
+    if raw.amazonChoiceLabel:
+        parts.append(raw.amazonChoiceLabel)
+    elif raw.isBestSeller:
+        parts.append("Best Seller")
+    if raw.badgeText:
+        parts.append(raw.badgeText)
+    if raw.purchaseVolumeText:
+        parts.append(raw.purchaseVolumeText)
+    if parts:
+        return " · ".join(parts)
+    return f"Amazon {marketplace.upper()} search result for '{search_keyword}'."
+
+
+def _compute_quality_score(headline: str, subheadline: str, image_url: str, rating: float | None, reviews: int | None) -> int:
+    score = 62
+    if 18 <= len(headline) <= 140:
+        score += 12
+    if len(subheadline) >= 18:
+        score += 8
     if image_url and not image_url.startswith("data:"):
-        score += 8
+        score += 6
     if rating and rating >= 4.4:
-        score += 8
+        score += 6
+    if reviews and reviews >= 500:
+        score += 5
     return min(score, 99)
 
 
-def _extract_tags(keyword: str, brand: str, ad_type: str, headline: str) -> list[str]:
+def _extract_tags(keyword: str, brand: str, ad_type: str, headline: str, is_sponsored: bool | None) -> list[str]:
     candidates = {
         ad_type.lower().replace(" ", "-"),
         keyword.lower().split()[0] if keyword.strip() else "amazon",
     }
+    if is_sponsored:
+        candidates.add("sponsored")
     lower_h = headline.lower()
-    for token in ("eco", "sustainable", "ergonomic", "natural", "rugged", "lightweight", "pro", "organic"):
+    for token in ("eco", "sustainable", "ergonomic", "natural", "rugged", "insulated", "travel", "school", "leakproof"):
         if token in lower_h:
             candidates.add(token)
     if brand:
@@ -98,23 +137,24 @@ def normalize_apify_item(
     raw: RawApifyItem,
     search_keyword: str,
     marketplace: str,
-    apify_run_id: str,
+    run_id: str,
     idx: int = 0,
 ) -> dict[str, Any]:
-    """Transform one noisy Apify JSON record into a normalized ScrapedAd payload."""
-    brand = _clean_text(raw.brand, fallback="Independent Brand")[:120]
-    headline = _clean_text(raw.headline or raw.title, fallback=f"{brand} Featured Offer")[:280]
-    subheadline = _clean_text(
-        raw.description,
-        fallback=f"Sponsored placement discovered for '{search_keyword}'.",
-    )[:400]
+    """Transform one raw Amazon search JSON record into a normalized ScrapedAd payload."""
+    brand = _clean_text(raw.brand, fallback=_infer_brand_from_title(raw.title or raw.headline))[:120]
+    raw_headline = raw.headline or raw.title or f"{brand} Featured Offer"
+    headline = _clean_text(raw_headline)[:280]
+    keyword_clean = _clean_text(raw.searchQuery or raw.keyword or search_keyword, fallback="amazon sponsored")[:160]
+    subheadline = _build_subheadline(raw, keyword_clean, marketplace)
     ad_type = _classify_ad_type(raw)
-    placement = _clean_text(
-        raw.placement,
-        fallback="Top of Search" if ad_type == "Sponsored Brand" else "Product Detail Page",
-    )[:64]
-    image_url = raw.imageUrl or raw.thumbnailImage or DEMO_IMAGES[idx % len(DEMO_IMAGES)]
-    keyword_clean = _clean_text(raw.keyword or search_keyword, fallback="amazon sponsored")[:160]
+
+    default_placement = (
+        f"Sponsored #{raw.positionOnPage}"
+        if raw.isSponsored and raw.positionOnPage
+        else (f"Search Rank #{raw.positionOnPage}" if raw.positionOnPage else "Top of Search")
+    )
+    placement = _clean_text(raw.placement, fallback=default_placement)[:64]
+    image_url = raw.imageLarge or raw.imageUrl or raw.thumbnailImage or DEMO_IMAGES[idx % len(DEMO_IMAGES)]
     price_display = _normalize_price(raw.price)
 
     dedup_basis = f"{marketplace.upper()}|{ad_type}|{brand.lower()}|{headline.lower()}|{raw.asin or ''}"
@@ -127,7 +167,7 @@ def normalize_apify_item(
         "brand_name": brand,
         "headline": headline,
         "subheadline": subheadline,
-        "cta_text": "Shop Store" if ad_type == "Sponsored Brand" else "Shop Now",
+        "cta_text": "Shop Store" if ad_type == "Sponsored Brand" else "View on Amazon",
         "search_keyword": keyword_clean,
         "marketplace": marketplace.upper(),
         "placement": placement,
@@ -136,9 +176,9 @@ def normalize_apify_item(
         "rating": raw.stars,
         "review_count": raw.reviewsCount,
         "price_display": price_display,
-        "quality_score": _compute_quality_score(headline, subheadline, image_url, raw.stars),
-        "tags": _extract_tags(keyword_clean, brand, ad_type, headline),
-        "apify_run_id": apify_run_id,
+        "quality_score": _compute_quality_score(headline, subheadline, image_url, raw.stars, raw.reviewsCount),
+        "tags": _extract_tags(keyword_clean, brand, ad_type, headline, raw.isSponsored),
+        "apify_run_id": run_id,
         "raw_payload": raw.model_dump(exclude_none=True),
     }
 
@@ -150,8 +190,8 @@ def ingest_raw_items(
     marketplace: str = "US",
     apify_run_id: str | None = None,
 ) -> tuple[str, list[ScrapedAd], int]:
-    """Clean, deduplicate, and persist Apify items into the ScrapedAd table."""
-    run_id = apify_run_id or f"apify_run_{uuid4().hex[:10]}"
+    """Clean, deduplicate, and persist search items into the ScrapedAd table."""
+    run_id = apify_run_id or f"scan_{uuid4().hex[:10]}"
     inserted: list[ScrapedAd] = []
     skipped = 0
 
@@ -177,13 +217,14 @@ def ingest_raw_items(
 
 
 def _build_simulated_apify_items(search_keyword: str, max_items: int) -> list[RawApifyItem]:
-    """Generate realistic raw Apify Amazon Sponsored Ads records for a search term."""
+    """Generate realistic demo Amazon search records when no live search token is configured."""
     kw_title = search_keyword.strip().title()
     templates = [
         RawApifyItem(
             asin="B0DF9TRAIL",
             brand="Everleaf Outdoor Gear",
             adType="Sponsored Brand",
+            isSponsored=True,
             placement="Top of Search Banner",
             headline=f"{kw_title}: Built for Every Ridge.",
             description=f"Recycled weatherproof fabrics tested for endurance. Discover the {search_keyword} lineup.",
@@ -197,6 +238,7 @@ def _build_simulated_apify_items(search_keyword: str, max_items: int) -> list[Ra
             asin="B0CX4DESK9",
             brand="Nexora Workspace",
             adType="Sponsored Display",
+            isSponsored=True,
             placement="Product Detail Sidebar",
             headline=f"Upgrade Your {kw_title} Setup Today.",
             description=f"Precision-engineered design with lifetime warranty support for demanding buyers of {search_keyword}.",
@@ -210,6 +252,7 @@ def _build_simulated_apify_items(search_keyword: str, max_items: int) -> list[Ra
             asin="B0VZ8FUEL2",
             brand="Verde Fuel",
             adType="Sponsored Products",
+            isSponsored=True,
             placement="Search Results Row 1",
             headline=f"Clean, High-Performance {kw_title} Essentials",
             description=f"Zero compromise daily performance — top rated in {search_keyword} with Prime 1-day delivery.",
@@ -223,6 +266,7 @@ def _build_simulated_apify_items(search_keyword: str, max_items: int) -> list[Ra
             asin="B0TR3BOOT7",
             brand="Timbercrest Supply",
             adType="Sponsored Brand",
+            isSponsored=True,
             placement="Top of Search Video",
             headline=f"Trail-Tested {kw_title} for All-Weather Comfort",
             description=f"Hand-finished durability meets ultralight engineering. Shop {search_keyword} bestsellers.",
@@ -230,19 +274,6 @@ def _build_simulated_apify_items(search_keyword: str, max_items: int) -> list[Ra
             stars=4.9,
             reviewsCount=612,
             price="$154.50",
-            keyword=search_keyword,
-        ),
-        RawApifyItem(
-            asin="B0AL9PEAK1",
-            brand="Summit & Pine",
-            adType="Sponsored Display",
-            placement="Off-Amazon Retargeting",
-            headline=f"Explore Further with {kw_title}",
-            description=f"Trusted by 50,000+ outdoor adventurers searching for {search_keyword}.",
-            imageUrl="/demo/alpine-peaks.jpg",
-            stars=4.5,
-            reviewsCount=418,
-            price="$89.00",
             keyword=search_keyword,
         ),
     ]
@@ -253,38 +284,58 @@ async def run_apify_scrape(
     db: Session,
     search_keyword: str,
     marketplace: str = "US",
-    max_items: int = 5,
-    use_live_apify: bool = False,
+    max_items: int = 6,
+    use_live_apify: bool | None = None,
 ) -> tuple[str, str, int, list[ScrapedAd], int]:
-    """Run Apify Actor (if live + token configured) or clean simulated Apify output."""
+    """Run live Amazon search discovery (when token configured) or demo fallback."""
     settings = get_settings()
+    should_run_live = bool(settings.apify_api_token) and (use_live_apify is not False)
 
-    if use_live_apify and settings.apify_api_token:
+    if should_run_live:
         actor_slug = settings.apify_amazon_ads_actor_id.replace("/", "~")
+        fetch_limit = max(max_items * 3, 25)
         endpoint = (
             f"https://api.apify.com/v2/acts/{actor_slug}/run-sync-get-dataset-items"
-            f"?token={settings.apify_api_token}"
+            f"?limit={fetch_limit}"
         )
-        payload = {
-            "categoryOrProductUrls": [
-                {"url": f"https://www.amazon.com/s?k={search_keyword.replace(' ', '+')}"}
-            ],
-            "maxItemsPerStartUrl": max_items,
-            "country": marketplace,
+        headers = {
+            "Authorization": f"Bearer {settings.apify_api_token}",
+            "Content-Type": "application/json",
         }
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            resp = await client.post(endpoint, json=payload)
+
+        if "santamaria-automations" in actor_slug:
+            payload: dict[str, Any] = {
+                "searchQueries": [search_keyword],
+                "country": marketplace.upper(),
+                "maxPages": 1,
+                "includeSponsored": True,
+            }
+        else:
+            payload = {
+                "categoryOrProductUrls": [
+                    {"url": f"https://www.amazon.com/s?k={search_keyword.replace(' ', '+')}"}
+                ],
+                "maxItemsPerStartUrl": fetch_limit,
+                "country": marketplace.upper(),
+            }
+
+        async with httpx.AsyncClient(timeout=110.0) as client:
+            resp = await client.post(endpoint, headers=headers, json=payload)
             resp.raise_for_status()
             raw_list = resp.json()
 
-        items = [RawApifyItem.model_validate(item) for item in raw_list if isinstance(item, dict)]
+        parsed = [RawApifyItem.model_validate(item) for item in raw_list if isinstance(item, dict)]
+        # Prioritize sponsored placements first, then highest-ranking SERP results
+        parsed.sort(key=lambda x: (not bool(x.isSponsored), x.positionOnPage or 999))
+        selected = parsed[:max_items]
+
         run_id, inserted, skipped = ingest_raw_items(
-            db, items, search_keyword=search_keyword, marketplace=marketplace
+            db, selected, search_keyword=search_keyword, marketplace=marketplace
         )
-        return run_id, "live_apify", len(items), inserted, skipped
+        return run_id, "live_search", len(selected), inserted, skipped
 
     simulated = _build_simulated_apify_items(search_keyword, max_items)
     run_id, inserted, skipped = ingest_raw_items(
         db, simulated, search_keyword=search_keyword, marketplace=marketplace
     )
-    return run_id, "simulated_apify", len(simulated), inserted, skipped
+    return run_id, "demo_search", len(simulated), inserted, skipped

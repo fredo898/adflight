@@ -18,9 +18,9 @@ class Settings(BaseSettings):
     app_version: str = "0.1.0"
     database_url: str = "sqlite:///./adflight.db"
 
-    # Apify scraper configuration
+    # Live Amazon search discovery configuration (internal backend)
     apify_api_token: str = ""
-    apify_amazon_ads_actor_id: str = "junglee/amazon-crawler"
+    apify_amazon_ads_actor_id: str = "santamaria-automations/amazon-search-scraper"
 
     # AI Studio & Strategist providers
     ai_default_provider: Literal["mock", "gemini", "openai"] = "mock"

@@ -64,11 +64,11 @@ export function AdsLibraryPanel({
       const res = await api.runAdSearch({
         search_keyword: scrapeKeyword.trim(),
         marketplace,
-        max_items: 4,
-        use_live_apify: false,
+        max_items: 6,
+        use_live_apify: true,
       });
       setScrapeMessage(
-        `Search sync complete: cleaned & added ${res.cleaned_inserted_count} Amazon ads (${res.duplicates_skipped} duplicates skipped).`
+        `Live Amazon sync (${res.mode === "live_search" ? "Live" : "Demo"}): cleaned & added ${res.cleaned_inserted_count} ads (${res.duplicates_skipped} duplicates skipped).`
       );
       await onRefresh();
     } catch (err) {
@@ -131,7 +131,7 @@ export function AdsLibraryPanel({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A5C36] hover:bg-[#063B23] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            Pull &amp; Clean Ads
+            {scraping ? "Pulling Live Amazon..." : "Pull & Clean Ads"}
           </button>
           {scrapeMessage && (
             <div className="w-full text-xs text-[#0A5C36] font-medium flex items-center gap-1.5">

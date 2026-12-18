@@ -1478,8 +1478,8 @@
           "mode": {
             "type": "string",
             "enum": [
-              "live_apify",
-              "simulated_apify",
+              "live_search",
+              "demo_search",
               "direct_ingest"
             ],
             "title": "Mode"
@@ -1523,7 +1523,7 @@
             "title": "Search Keyword",
             "description": "Amazon search query to pull Sponsored Brand, Display, and Products ads for.",
             "examples": [
-              "eco-friendly hiking backpack"
+              "insulated water bottle"
             ]
           },
           "marketplace": {
@@ -1546,10 +1546,16 @@
             "default": 6
           },
           "use_live_apify": {
-            "type": "boolean",
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Use Live Apify",
-            "description": "When true and APIFY_API_TOKEN is set, triggers a live Apify actor run; otherwise runs the realistic Apify cleaning simulator.",
-            "default": false
+            "description": "When omitted or true and the live search token is configured, pulls live Amazon SERP results automatically."
           }
         },
         "type": "object",
@@ -2624,8 +2630,7 @@
                 "type": "null"
               }
             ],
-            "title": "Issponsored",
-            "default": true
+            "title": "Issponsored"
           },
           "placement": {
             "anyOf": [
@@ -2638,6 +2643,17 @@
             ],
             "title": "Placement"
           },
+          "positionOnPage": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positiononpage"
+          },
           "imageUrl": {
             "anyOf": [
               {
@@ -2648,6 +2664,17 @@
               }
             ],
             "title": "Imageurl"
+          },
+          "imageLarge": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imagelarge"
           },
           "thumbnailImage": {
             "anyOf": [
@@ -2706,11 +2733,77 @@
               }
             ],
             "title": "Keyword"
+          },
+          "searchQuery": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searchquery"
+          },
+          "purchaseVolumeText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purchasevolumetext"
+          },
+          "amazonChoiceLabel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amazonchoicelabel"
+          },
+          "badgeText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badgetext"
+          },
+          "isAmazonChoice": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isamazonchoice"
+          },
+          "isBestSeller": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isbestseller"
           }
         },
         "type": "object",
         "title": "RawApifyItem",
-        "description": "Flexible representation of raw JSON items emitted by Apify Amazon scrapers."
+        "description": "Flexible representation of raw JSON items returned from Amazon search discovery."
       },
       "ScrapedAdOut": {
         "properties": {
