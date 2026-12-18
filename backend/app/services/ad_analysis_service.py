@@ -44,8 +44,9 @@ def analyze_scraped_ad(ad: ScrapedAd) -> dict[str, Any]:
     """Compute transparent spend/CTR criteria, creative teardown, and brand improvement plan."""
     seed_val = int(hashlib.md5(ad.id.encode("utf-8")).hexdigest()[:6], 16)
     price = _parse_price(ad.price_display)
-    rating = ad.rating or 4.5
-    reviews = ad.review_count or 650
+    has_real_social = ad.rating is not None or ad.review_count is not None
+    rating = ad.rating if ad.rating is not None else 4.3
+    reviews = ad.review_count if ad.review_count is not None else 0
     vol_signal = _extract_monthly_volume_signal(ad.subheadline)
 
     # 1. Placement & format multipliers
@@ -116,12 +117,20 @@ def analyze_scraped_ad(ad: ScrapedAd) -> dict[str, Any]:
         },
         {
             "label": "Social Proof & Velocity",
-            "value": f"★{rating:.1f} ({reviews:,} reviews)",
+            "value": (
+                f"★{rating:.1f} ({reviews:,} reviews)"
+                if has_real_social
+                else "Pending ASIN sync"
+            ),
             "impact": "Strong conversion tailwind" if reviews >= 1000 else "Moderate proof",
             "detail": (
-                f"Detected high monthly demand ({ad.subheadline}) supporting sustained daily budget pacing."
+                f"Verified Amazon demand ({ad.subheadline}) supporting sustained daily budget pacing."
                 if vol_signal >= 2000
-                else "Review volume and rating support steady Sponsored Brand/Product impression delivery."
+                else (
+                    f"Real ASIN rating (★{rating:.1f} across {reviews:,} reviews) strengthens ad click-through and CVR."
+                    if has_real_social
+                    else "Run live ASIN enrichment to pull exact star rating, review count, and monthly purchase volume."
+                )
             ),
         },
         {
@@ -142,9 +151,9 @@ def analyze_scraped_ad(ad: ScrapedAd) -> dict[str, Any]:
         why_it_works.append(
             f"Keyword-rich title ({headline_len} chars) captures exact shopper attributes, though a tighter <=50-char Sponsored Brand hook would scan faster."
         )
-    if rating >= 4.5 and reviews >= 500:
+    if has_real_social and rating >= 4.4 and reviews >= 100:
         why_it_works.append(
-            f"High social proof (★{rating:.1f} across {reviews:,} reviews) lowers click friction and boosts post-click conversion rate."
+            f"Verified Amazon social proof (★{rating:.1f} across {reviews:,} reviews) lowers click friction and boosts post-click conversion rate."
         )
     why_it_works.append(
         f"Visual clarity for '{ad.search_keyword}': product silhouette is immediately legible at thumbnail scale, anchoring attention in {ad.placement}."
@@ -200,25 +209,38 @@ def analyze_scraped_ad(ad: ScrapedAd) -> dict[str, Any]:
     aspect_ratio = str(raw_meta.get("aspect_ratio") or ("9:16 / 16:9" if is_sp_video else "16:9"))
     frame_pct = int(raw_meta.get("product_frame_pct") or (64 if is_sp_video else 56))
     asin_val = ad.asin or "B0DEMO0001"
-    kw_lower = (ad.search_keyword or "").lower()
+    kw_lower = f"{ad.search_keyword or ''} {ad.headline or ''}".lower()
 
-    if "bottle" in kw_lower or "hydration" in kw_lower:
+    if any(k in kw_lower for k in ("cast", "shower", "bandage", "wound", "surgery", "splint", "medical")):
+        feature_defs = [
+            ("Watertight-Seal-Shower-Test", "0-3s close-up of direct shower spray hitting the elastic silicone cuff while dry tissue/cast stays 100% dry underneath.", 66, 10),
+            ("One-Hand-Easy-Slip-On", "Person slips the cover over a casted limb solo in seconds without help — proving painless, snag-free elasticity.", 64, 9),
+            ("Reusable-Tear-Proof-Fit", "Stretch & flex test on thick medical-grade TPU sleeve plus comfortable ankle/arm coverage in a real home shower.", 60, 11),
+        ]
+    elif "bottle" in kw_lower or "hydration" in kw_lower or "tumbler" in kw_lower:
         feature_defs = [
             ("Leakproof-Flip-Test", "Hold bottle upside down and shake over an open backpack/laptop to prove zero leaks in 0-3s.", 66, 9),
             ("24H-Ice-Retention", "Close-up pour of ice-cold water with condensation & thermometer readout in sunlit outdoor setting.", 62, 10),
             ("One-Hand-Sip-Commute", "Single-thumb lid flip while walking or fitting cleanly into a car cup holder / backpack side pocket.", 58, 11),
         ]
-    elif "desk" in kw_lower or "office" in kw_lower:
+    elif "desk" in kw_lower or "office" in kw_lower or "workspace" in kw_lower:
         feature_defs = [
             ("Quiet-Height-Lift", "Smooth sit-to-stand electric desk rise with full coffee mug showing zero wobble in 0-3s.", 60, 10),
             ("Hidden-Cable-Tray", "Under-desk cable routing clip snapping power brick & cords completely out of sight.", 64, 9),
             ("Solid-Walnut-Finish", "Macro glide across matte wood grain and steel frame assembly in natural daylight.", 56, 11),
         ]
-    else:
+    elif any(k in kw_lower for k in ("backpack", "hiking", "trail", "boot", "outdoor", "pack")):
         feature_defs = [
             ("Waterproof-Pour-Test", "Pour water directly over recycled pack fabric in 0-3s showing instant water beading and dry interior.", 65, 10),
             ("Quick-Load-Laptop-Zip", "One-hand wide-mouth zipper opening to slide a 16-inch laptop & trail gear cleanly inside.", 62, 9),
             ("Breathable-Ergonomic-Fit", "Hiker buckling chest strap with close-up on ventilated lumbar padding on alpine trail.", 55, 12),
+        ]
+    else:
+        kw_label = (ad.search_keyword or "Product").strip().title()
+        feature_defs = [
+            ("Core-Benefit-In-Action", f"0-3s immediate physical proof showing {ad.brand_name}'s primary '{kw_label}' benefit in real-world use.", 64, 10),
+            ("Ease-Of-Use-Close-Up", f"Macro hands-on demonstration proving quick setup and ergonomic handling for '{kw_label}' shoppers.", 60, 9),
+            ("Durability-Quality-Proof", f"Real-life stress/quality demo highlighting material finish and everyday reliability for '{kw_label}'.", 58, 11),
         ]
 
     timeline_beats = (

@@ -95,10 +95,10 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+        <div className="p-5 sm:p-6 overflow-y-auto overflow-x-hidden space-y-5 flex-1">
           {/* Top Summary: Ad Visual + Spend/CTR/SOV KPIs */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-            <div className="md:col-span-4 bg-white rounded-xl border border-[#D8E0D8] p-4 flex flex-col justify-between">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div className="lg:col-span-4 min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-4 flex flex-col justify-between">
               <div>
                 <div className="relative rounded-lg overflow-hidden aspect-[4/3] bg-black border border-[#E6ECE6]">
                   {ad.video_url ? (
@@ -185,7 +185,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
             </div>
 
             {/* KPIs & Criteria */}
-            <div className="md:col-span-8 flex flex-col justify-between gap-3">
+            <div className="lg:col-span-8 min-w-0 flex flex-col justify-between gap-3">
               {loading ? (
                 <div className="flex-1 bg-white rounded-xl border border-[#D8E0D8] p-8 flex items-center justify-center gap-2 text-sm text-[#4F6057]">
                   <Loader2 className="w-4 h-4 animate-spin" /> Running creative, spend &amp; video breakdown...
@@ -197,25 +197,25 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
               ) : (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="bg-white rounded-xl border border-[#D8E0D8] p-3.5">
+                    <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
-                        <DollarSign className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        <DollarSign className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
                         Est. Monthly Spend
                       </div>
-                      <div className="text-base font-bold text-[#063B23] mt-1.5">
+                      <div className="text-base font-bold text-[#063B23] mt-1.5 break-words">
                         {analysis.estimated_monthly_spend_display}
                       </div>
-                      <div className="text-[11px] text-[#5B6B63] mt-0.5">
+                      <div className="text-[11px] text-[#5B6B63] mt-0.5 break-words">
                         ~${analysis.estimated_cpc.toFixed(2)} CPC · {analysis.estimated_monthly_clicks.toLocaleString()} clicks/mo
                       </div>
                     </div>
 
-                    <div className="bg-white rounded-xl border border-[#D8E0D8] p-3.5">
+                    <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
-                        <MousePointerClick className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        <MousePointerClick className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
                         Estimated CTR
                       </div>
-                      <div className="flex items-baseline gap-1.5 mt-1.5">
+                      <div className="flex flex-wrap items-baseline gap-1.5 mt-1.5">
                         <span className="text-xl font-bold text-[#0A5C36]">
                           {analysis.estimated_ctr}%
                         </span>
@@ -233,25 +233,25 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                       </div>
                     </div>
 
-                    <div className="bg-white rounded-xl border border-[#D8E0D8] p-3.5">
+                    <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
-                        <Target className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        <Target className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
                         Video Hook &amp; SOV
                       </div>
                       <div className="text-xl font-bold text-[#1C2421] mt-1.5">
                         {analysis.video_breakdown.hook_score}/100
                       </div>
-                      <div className="text-[11px] text-[#5B6B63] mt-0.5">
-                        ~{analysis.estimated_impression_share_pct}% SOV · {analysis.video_breakdown.product_frame_coverage_pct}% Product Frame
+                      <div className="text-[11px] text-[#5B6B63] mt-0.5 break-words">
+                        ~{analysis.estimated_impression_share_pct}% SOV · {analysis.video_breakdown.product_frame_coverage_pct}% Frame
                       </div>
                     </div>
                   </div>
 
                   {/* Transparent Estimation Criteria */}
-                  <div className="bg-white rounded-xl border border-[#D8E0D8] p-4">
+                  <div className="bg-white rounded-xl border border-[#D8E0D8] p-4 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                       <div className="text-xs font-bold uppercase tracking-wider text-[#063B23] flex items-center gap-1.5">
-                        <TrendingUp className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        <TrendingUp className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
                         How Spend &amp; CTR Are Calculated (SERP Heuristic Model)
                       </div>
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
@@ -262,13 +262,13 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                       {analysis.spend_criteria.map((c, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg bg-[#F7F8F5] border border-[#E3E9E2] p-2.5"
+                          className="min-w-0 rounded-lg bg-[#F7F8F5] border border-[#E3E9E2] p-2.5"
                         >
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
                             <span className="text-[11px] font-bold text-[#1C2421]">{c.label}</span>
-                            <span className="text-[11px] font-bold text-[#0A5C36]">{c.value}</span>
+                            <span className="text-[11px] font-bold text-[#0A5C36] break-words">{c.value}</span>
                           </div>
-                          <p className="text-[11px] text-[#55665D] mt-1 leading-snug">{c.detail}</p>
+                          <p className="text-[11px] text-[#55665D] mt-1 leading-snug break-words">{c.detail}</p>
                         </div>
                       ))}
                     </div>

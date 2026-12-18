@@ -53,6 +53,13 @@ def _clean_text(value: str | None, fallback: str = "") -> str:
     return text
 
 
+NON_BRAND_WORDS = {
+    "waterproof", "reusable", "cast", "explore", "gear", "shop", "discover",
+    "trust", "shower", "best", "new", "insulated", "adult", "kids", "portable",
+    "heavy", "duty", "premium", "ultra", "pro", "all", "live", "sponsored", "video",
+}
+
+
 def _infer_brand_from_title(title: str | None) -> str:
     """Extract leading brand name from an Amazon product/ad title when brand field is null."""
     clean = _clean_text(title)
@@ -60,12 +67,19 @@ def _infer_brand_from_title(title: str | None) -> str:
     if not clean:
         return "Amazon Brand"
     words = clean.split()
+    # Handle patterns like "Explore Zoyehoo" or "Gear up with Maelstrom"
+    if len(words) >= 2 and words[0].lower() in {"explore", "shop", "discover", "try", "meet"}:
+        cand = re.sub(r"[^A-Za-z0-9&'\-üÜöÖäÄéÉ]", "", words[1])
+        if cand and cand.lower() not in NON_BRAND_WORDS:
+            return cand[:60]
     if len(words) >= 2 and words[1][0:1].isupper() and not any(ch.isdigit() for ch in words[1]) and len(words[0]) <= 8:
         candidate = f"{words[0]} {words[1]}"
-        if candidate.lower() in {"hydro flask", "simple modern", "iron flask", "frost buddy", "thermo flask", "yeti rambler"}:
+        if candidate.lower() in {"hydro flask", "simple modern", "iron flask", "frost buddy", "thermo flask", "yeti rambler", "water buffalo"}:
             return candidate
     first = re.sub(r"[^A-Za-z0-9&'\-üÜöÖäÄéÉ]", "", words[0])
-    return first[:60] if first else "Amazon Brand"
+    if not first or first.lower() in NON_BRAND_WORDS:
+        return "Sponsored Brand"
+    return first[:60]
 
 
 def _normalize_price(raw_price: Any) -> str | None:
@@ -519,6 +533,47 @@ def _build_simulated_apify_items(search_keyword: str, max_items: int) -> list[Ra
     return templates[:max_items]
 
 
+MARKETPLACE_DOMAIN_MAP = {
+    "US": "amazon.com",
+    "UK": "amazon.co.uk",
+    "DE": "amazon.de",
+    "CA": "amazon.ca",
+    "JP": "amazon.co.jp",
+}
+
+
+async def _enrich_asins_via_apify(
+    asins: list[str],
+    marketplace: str,
+    headers: dict[str, str],
+) -> dict[str, dict[str, Any]]:
+    """Fetch true brand, rating, review count, price & monthly volume for scraped ASINs."""
+    unique_asins = list(dict.fromkeys(a for a in asins if a and a.startswith("B0")))[:10]
+    if not unique_asins:
+        return {}
+    domain = MARKETPLACE_DOMAIN_MAP.get(marketplace.upper(), "amazon.com")
+    url = f"https://api.apify.com/v2/acts/alfalfa~amazon-product-scraper/run-sync-get-dataset-items?limit={len(unique_asins)}"
+    payload = {
+        "asins": unique_asins,
+        "domain": domain,
+        "scrapeDetails": True,
+        "maxItems": len(unique_asins),
+    }
+    try:
+        async with httpx.AsyncClient(timeout=45.0) as client:
+            resp = await client.post(url, headers=headers, json=payload)
+            if not resp.is_success:
+                return {}
+            rows = resp.json()
+        enriched: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            if isinstance(row, dict) and row.get("asin"):
+                enriched[str(row["asin"]).upper()] = row
+        return enriched
+    except Exception:
+        return {}
+
+
 async def run_apify_scrape(
     db: Session,
     search_keyword: str,
@@ -600,6 +655,28 @@ async def run_apify_scrape(
             parsed = _parse_molded_mountainpass_items(
                 raw_list, search_keyword, asin_to_video, all_videos, banner_images, asin_to_img, store_urls
             )
+            # Enrich true Amazon brand, star rating, review count, monthly sales volume & high-res thumbnail
+            asin_details = await _enrich_asins_via_apify(
+                [p.asin for p in parsed if p.asin], marketplace, headers
+            )
+            for item in parsed:
+                if item.asin and item.asin.upper() in asin_details:
+                    info = asin_details[item.asin.upper()]
+                    if info.get("brand"):
+                        item.brand = str(info["brand"]).strip()
+                    if info.get("stars") is not None:
+                        item.stars = _safe_float(info.get("stars"))
+                    if info.get("reviewsCount") is not None:
+                        item.reviewsCount = _safe_int(info.get("reviewsCount"))
+                    if info.get("price") and not _normalize_price(item.price):
+                        item.price = info["price"]
+                    if info.get("monthlyPurchaseVolume"):
+                        item.purchaseVolumeText = str(info["monthlyPurchaseVolume"])
+                        if item.description and item.purchaseVolumeText not in item.description:
+                            item.description = f"{item.description} · {item.purchaseVolumeText}"
+                    if info.get("thumbnailImage") and (not item.imageUrl or item.imageUrl.startswith("/demo/")):
+                        item.imageUrl = str(info["thumbnailImage"])
+
             # Prioritize Sponsored Brands Video MP4s first, then Headline Brand Banners
             parsed.sort(key=lambda x: (not bool(x.videoUrl), x.adType != "Sponsored Brands Video", x.adType != "Sponsored Brand"))
             selected = parsed[:max_items]
