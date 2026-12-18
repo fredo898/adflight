@@ -5,16 +5,16 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Clapperboard,
-  DollarSign,
+  Cpu,
+  Database,
+  Eye,
   ExternalLink,
   Film,
   Loader2,
-  MousePointerClick,
   Play,
+  ShieldCheck,
   Sparkles,
   Star,
-  Target,
-  TrendingUp,
   VolumeX,
   Wand2,
   X,
@@ -35,6 +35,7 @@ interface AdAnalysisModalProps {
 export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisModalProps) {
   const [analysis, setAnalysis] = useState<AdAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
+  const [scanningAi, setScanningAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,9 +52,23 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
       .finally(() => setLoading(false));
   }, [ad]);
 
+  async function handleRunLiveVideoAi() {
+    if (!ad) return;
+    setScanningAi(true);
+    setError(null);
+    try {
+      const deep = await api.runVideoAiScan(ad.id);
+      setAnalysis(deep);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Video AI scan failed");
+    } finally {
+      setScanningAi(false);
+    }
+  }
+
   if (!ad) return null;
 
-  const isVideo = ad.ad_type.toLowerCase().includes("video");
+  const isVideo = ad.ad_type.toLowerCase().includes("video") || Boolean(ad.video_url);
 
   return (
     <div
@@ -66,7 +81,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
       >
         {/* Modal Header */}
         <div className="bg-[#063B23] text-[#F8F6F0] px-6 py-4 flex items-start justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-[#137A4B] text-white">
                 {isVideo && <Play className="w-3 h-3 fill-current" />}
@@ -81,14 +96,14 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 </span>
               )}
             </div>
-            <h2 className="font-[family-name:var(--font-barlow-condensed)] text-2xl font-bold uppercase tracking-wide mt-1.5 leading-tight">
-              {ad.brand_name} — {isVideo ? "AI Video Breakdown & Reverse-Engineering Blueprint" : "Creative Teardown & Video Reverse-Engineering"}
+            <h2 className="font-[family-name:var(--font-barlow-condensed)] text-2xl font-bold uppercase tracking-wide mt-1.5 leading-tight break-words">
+              {ad.brand_name} — Video AI Frame Breakdown &amp; Database Benchmark
             </h2>
           </div>
           <button
             onClick={onClose}
             aria-label="Close analysis"
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -96,8 +111,9 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
 
         {/* Scrollable Body */}
         <div className="p-5 sm:p-6 overflow-y-auto overflow-x-hidden space-y-5 flex-1">
-          {/* Top Summary: Ad Visual + Spend/CTR/SOV KPIs */}
+          {/* Top Summary: Video Player + Video AI & Database Benchmark */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Left: Playable Video / Creative Preview */}
             <div className="lg:col-span-4 min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-4 flex flex-col justify-between">
               <div>
                 <div className="relative rounded-lg overflow-hidden aspect-[4/3] bg-black border border-[#E6ECE6]">
@@ -130,23 +146,22 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                     </>
                   )}
                 </div>
-                <h3 className="text-sm font-bold text-[#1C2421] mt-3 leading-snug">
+                <h3 className="text-sm font-bold text-[#1C2421] mt-3 leading-snug break-words">
                   {ad.headline}
                 </h3>
-                <p className="text-xs text-[#54645C] mt-1">{ad.subheadline}</p>
+                <p className="text-xs text-[#54645C] mt-1 break-words">{ad.subheadline}</p>
               </div>
+
               <div className="mt-3 pt-3 border-t border-[#EDF1ED] space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[#1C2421] font-semibold">
-                    {ad.rating && (
-                      <span className="inline-flex items-center gap-0.5">
-                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                        {ad.rating}
-                        {ad.review_count ? ` (${ad.review_count.toLocaleString()})` : ""}
-                      </span>
-                    )}
-                    {ad.price_display && <span className="text-[#0A5C36] font-bold">{ad.price_display}</span>}
-                  </div>
+                <div className="flex flex-wrap items-center gap-2 text-[#1C2421] font-semibold">
+                  {ad.rating && (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                      {ad.rating}
+                      {ad.review_count ? ` (${ad.review_count.toLocaleString()})` : ""}
+                    </span>
+                  )}
+                  {ad.price_display && <span className="text-[#0A5C36] font-bold">{ad.price_display}</span>}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <a
@@ -184,11 +199,11 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
               </div>
             </div>
 
-            {/* KPIs & Criteria */}
+            {/* Right: Video AI Intelligence & Database Benchmark (ZERO Spend/CTR guesses!) */}
             <div className="lg:col-span-8 min-w-0 flex flex-col justify-between gap-3">
               {loading ? (
                 <div className="flex-1 bg-white rounded-xl border border-[#D8E0D8] p-8 flex items-center justify-center gap-2 text-sm text-[#4F6057]">
-                  <Loader2 className="w-4 h-4 animate-spin" /> Running creative, spend &amp; video breakdown...
+                  <Loader2 className="w-4 h-4 animate-spin" /> Loading Video AI &amp; database benchmark...
                 </div>
               ) : error || !analysis ? (
                 <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs text-rose-900">
@@ -196,80 +211,80 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 </div>
               ) : (
                 <>
+                  {/* 3 Honest Video AI & Database Corpus Tiles */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
-                        <DollarSign className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
-                        Est. Monthly Spend
+                        <Cpu className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
+                        Video AI Model
                       </div>
-                      <div className="text-base font-bold text-[#063B23] mt-1.5 break-words">
-                        {analysis.estimated_monthly_spend_display}
+                      <div className="text-sm font-bold text-[#063B23] mt-1.5">
+                        {analysis.video_ai_engine === "gemini_multimodal_live"
+                          ? "Gemini Vision (Live)"
+                          : "Pattern AI + Vision Ready"}
+                      </div>
+                      <button
+                        onClick={handleRunLiveVideoAi}
+                        disabled={scanningAi}
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0A5C36] hover:bg-[#063B23] text-white cursor-pointer disabled:opacity-60"
+                      >
+                        {scanningAi ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Eye className="w-3 h-3" />
+                        )}
+                        {scanningAi ? "Scanning Frames..." : "Run Frame-by-Frame AI"}
+                      </button>
+                    </div>
+
+                    <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
+                        <Database className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
+                        Video Database Corpus
+                      </div>
+                      <div className="text-xl font-bold text-[#0A5C36] mt-1">
+                        {analysis.database_corpus.total_videos_indexed} Videos
                       </div>
                       <div className="text-[11px] text-[#5B6B63] mt-0.5 break-words">
-                        ~${analysis.estimated_cpc.toFixed(2)} CPC · {analysis.estimated_monthly_clicks.toLocaleString()} clicks/mo
+                        {analysis.database_corpus.unique_brands_indexed} brands · {analysis.database_corpus.same_keyword_peers} peers on keyword
                       </div>
                     </div>
 
                     <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
                       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
-                        <MousePointerClick className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
-                        Estimated CTR
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
+                        Amazon Spec Readiness
                       </div>
-                      <div className="flex flex-wrap items-baseline gap-1.5 mt-1.5">
-                        <span className="text-xl font-bold text-[#0A5C36]">
-                          {analysis.estimated_ctr}%
-                        </span>
-                        <span
-                          className={`text-[11px] font-bold ${
-                            analysis.ctr_vs_benchmark_pct >= 0 ? "text-emerald-700" : "text-rose-700"
-                          }`}
-                        >
-                          {analysis.ctr_vs_benchmark_pct >= 0 ? "+" : ""}
-                          {analysis.ctr_vs_benchmark_pct}% vs avg
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-[#5B6B63] mt-0.5">
-                        Category avg: {analysis.category_benchmark_ctr}%
-                      </div>
-                    </div>
-
-                    <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
-                        <Target className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
-                        Video Hook &amp; SOV
-                      </div>
-                      <div className="text-xl font-bold text-[#1C2421] mt-1.5">
+                      <div className="text-xl font-bold text-[#1C2421] mt-1">
                         {analysis.video_breakdown.hook_score}/100
                       </div>
                       <div className="text-[11px] text-[#5B6B63] mt-0.5 break-words">
-                        ~{analysis.estimated_impression_share_pct}% SOV · {analysis.video_breakdown.product_frame_coverage_pct}% Frame
+                        {analysis.video_breakdown.product_frame_coverage_pct}% Product Frame · {analysis.video_breakdown.aspect_ratio}
                       </div>
                     </div>
                   </div>
 
-                  {/* Transparent Estimation Criteria */}
-                  <div className="bg-white rounded-xl border border-[#D8E0D8] p-4 min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  {/* What the Video AI Sees */}
+                  <div className="bg-white rounded-xl border border-[#D8E0D8] p-4 min-w-0 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-xs font-bold uppercase tracking-wider text-[#063B23] flex items-center gap-1.5">
-                        <TrendingUp className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
-                        How Spend &amp; CTR Are Calculated (SERP Heuristic Model)
+                        <Eye className="w-3.5 h-3.5 text-[#0A5C36] shrink-0" />
+                        What the Video AI Detects &amp; How It Benchmarks
                       </div>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                        Directional Estimate · Public SERP Signals
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EDF5F0] text-[#063B23]">
+                        {analysis.video_ai_model}
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {analysis.spend_criteria.map((c, idx) => (
-                        <div
+                    <p className="text-xs text-[#28352F] leading-relaxed">{analysis.video_ai_summary}</p>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {analysis.visual_elements_detected.map((el, idx) => (
+                        <span
                           key={idx}
-                          className="min-w-0 rounded-lg bg-[#F7F8F5] border border-[#E3E9E2] p-2.5"
+                          className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg bg-[#F4F7F5] border border-[#DCE5DF] text-[#1C2421]"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-1">
-                            <span className="text-[11px] font-bold text-[#1C2421]">{c.label}</span>
-                            <span className="text-[11px] font-bold text-[#0A5C36] break-words">{c.value}</span>
-                          </div>
-                          <p className="text-[11px] text-[#55665D] mt-1 leading-snug break-words">{c.detail}</p>
-                        </div>
+                          <CheckCircle2 className="w-3 h-3 text-[#0A5C36] shrink-0" />
+                          {el}
+                        </span>
                       ))}
                     </div>
                   </div>
@@ -280,18 +295,49 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
 
           {analysis && (
             <>
-              {/* SHOT-BY-SHOT VIDEO BREAKDOWN & REVERSE-ENGINEERING SECTION */}
+              {/* DATABASE BENCHMARK COMPARISON */}
+              <div className="bg-white rounded-2xl border border-[#D8E0D8] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#063B23] flex items-center gap-1.5">
+                    <Database className="w-4 h-4 text-[#0A5C36]" />
+                    Benchmarked Against Our Video Database &amp; Amazon Best Practices
+                  </h3>
+                  <span className="text-[11px] text-[#55665D]">
+                    Comparing against {analysis.database_corpus.total_videos_indexed} indexed videos ({analysis.database_corpus.playable_mp4_videos} live MP4s)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {analysis.database_comparisons.map((cmp, idx) => (
+                    <div
+                      key={idx}
+                      className="min-w-0 rounded-xl bg-[#F8F9F7] border border-[#DFE6DF] p-3.5 space-y-1.5"
+                    >
+                      <div className="text-xs font-bold text-[#063B23]">{cmp.pattern_name}</div>
+                      <p className="text-[11px] text-[#4C5E55] leading-snug">
+                        <strong>DB Standard:</strong> {cmp.database_benchmark}
+                      </p>
+                      <p className="text-[11px] text-[#1C2421] leading-snug">
+                        <strong>This Video:</strong> {cmp.this_video_status}
+                      </p>
+                      <p className="text-[11px] text-[#0A5C36] font-semibold leading-snug pt-1 border-t border-[#E6ECE6]">
+                        <strong>Upgrade:</strong> {cmp.upgrade_action}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* FRAME-BY-FRAME BREAKDOWN & 3-SLOT REVERSE-ENGINEERING */}
               <div className="bg-[#1C2421] text-[#F8F6F0] rounded-2xl p-5 border border-[#0A5C36] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
                   <div>
                     <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#137A4B] text-white">
                       <Clapperboard className="w-3 h-3" />
-                      {analysis.video_breakdown.is_video_ad
-                        ? "Running Video Shot-by-Shot Teardown"
-                        : "AI Video Reverse-Engineering Blueprint"}
+                      Frame-by-Frame Scene Teardown
                     </div>
                     <h3 className="font-[family-name:var(--font-barlow-condensed)] text-xl font-bold uppercase tracking-wide mt-1">
-                      How the Video Works &amp; How to Reverse-Engineer Similar Performance
+                      Scene Pacing &amp; How to Reverse-Engineer Better Performing Videos
                     </h3>
                   </div>
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
@@ -304,7 +350,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                   </div>
                 </div>
 
-                {/* 3-Beat Shot-by-Shot Timeline */}
+                {/* 3-Beat Timeline */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   {analysis.video_breakdown.timeline_beats.map((beat, idx) => (
                     <div
@@ -317,7 +363,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                             {beat.timestamp}
                           </span>
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0A5C36] text-white">
-                            {beat.product_frame_pct}% Product Frame
+                            {beat.product_frame_pct}% Frame
                           </span>
                         </div>
                         <div className="text-xs font-bold text-white mt-1.5">{beat.phase}</div>
@@ -332,14 +378,14 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                   ))}
                 </div>
 
-                {/* Reverse-Engineered 3-Slot Sponsored Products Multi-Video Replication Plan */}
+                {/* 3-Slot SP Multi-Video Replication Plan */}
                 <div className="pt-2 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-[#A8D5BA]">
-                      Reverse-Engineered 1-Feature-Per-Video Replication Plan (Amazon SP Multi-Video · 3 Dynamic SERP Slots)
+                      Recommended 3-Slot Video Generation Plan (Amazon 1-Feature-Per-Video Best Practice)
                     </h4>
                     <span className="text-[10px] text-[#C8DDD0]">
-                      Upload 1–5 silent feature clips per ASIN (Amazon auto-serves top 3 per search)
+                      Push directly to video AI model to generate these 3 silent feature clips
                     </span>
                   </div>
 
@@ -386,12 +432,12 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 </div>
               </div>
 
-              {/* Why This Ad Works + How to Beat It */}
+              {/* Recommended Improvements */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div className="lg:col-span-5 bg-white rounded-xl border border-[#D8E0D8] p-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#063B23] mb-2.5 flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-[#0A5C36]" />
-                    Why This Ad Works
+                    Why This Creative Works
                   </h3>
                   <ul className="space-y-2">
                     {analysis.why_it_works.map((point, idx) => (
@@ -406,7 +452,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 <div className="lg:col-span-7 bg-[#EDF5F0] rounded-xl border border-[#C6DDCE] p-4 space-y-2.5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#063B23] flex items-center gap-1.5">
                     <ArrowUpRight className="w-4 h-4 text-[#0A5C36]" />
-                    How to Beat It for Your Brand
+                    AI Recommendations to Improve This Video
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {analysis.improvement_opportunities.map((opp, idx) => (
@@ -416,7 +462,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                           <strong>Gap:</strong> {opp.gap}
                         </div>
                         <div className="text-[11px] text-[#2B3932] mt-1 leading-snug">
-                          <strong>Play:</strong> {opp.action}
+                          <strong>Fix:</strong> {opp.action}
                         </div>
                       </div>
                     ))}
@@ -427,12 +473,12 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
           )}
         </div>
 
-        {/* Sticky Action Footer */}
+        {/* Sticky Video Generation Handoff Footer with Transparent Credits */}
         {analysis && (
           <div className="px-6 py-4 bg-white border-t border-[#DCE3DC] flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-[#54645C]">
-              Reverse-engineer <strong>{ad.brand_name}</strong> into ready-to-launch assets in AI Studio:
-            </span>
+            <div className="text-xs text-[#54645C]">
+              Push these improvements to our <strong>Video Generation Model</strong> to produce new clips:
+            </div>
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => {
@@ -442,13 +488,13 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#1C2421] hover:bg-[#063B23] text-[#F8F6F0] text-xs font-bold cursor-pointer transition-colors"
               >
                 <Film className="w-3.5 h-3.5" />
-                Reverse-Engineer SP Video (1-Feature)
+                Generate SP Video (50 Credits)
               </button>
               <button
                 onClick={() => {
                   onGenerateUpgrade(
                     ad,
-                    `Reverse-engineer ${ad.brand_name}'s video on '${ad.search_keyword}' into a 15-second Sponsored Brands Video (16:9 muted autoplay, 0-3s scroll-stop proof hook, legible captions, zero letterboxing).`,
+                    `Reverse-engineer ${ad.brand_name}'s video on '${ad.search_keyword}' using our video database benchmark: 15-second Sponsored Brands Video (16:9 muted autoplay, 0-3s visual proof hook, upper-safe-zone captions, >=60% product frame, zero letterboxing).`,
                     "Sponsored Brands Video"
                   );
                   onClose();
@@ -456,7 +502,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#137A4B] hover:bg-[#0A5C36] text-white text-xs font-bold cursor-pointer transition-colors"
               >
                 <Clapperboard className="w-3.5 h-3.5" />
-                Reverse-Engineer SB Video (15s)
+                Generate 15s SB Video (75 Credits)
               </button>
               <button
                 onClick={() => {
@@ -466,7 +512,7 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0A5C36] hover:bg-[#063B23] text-white text-xs font-bold cursor-pointer transition-colors"
               >
                 <Wand2 className="w-3.5 h-3.5" />
-                Generate Better Sponsored Brand
+                Generate SB Banner (25 Credits)
               </button>
             </div>
           </div>

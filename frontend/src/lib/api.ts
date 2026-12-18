@@ -81,6 +81,8 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   getAdAnalysis: (adId: string) => request<AdAnalysis>(`/api/v1/ads/${adId}/analysis`),
+  runVideoAiScan: (adId: string) =>
+    request<AdAnalysis>(`/api/v1/ads/${adId}/video-ai-analyze`, { method: "POST" }),
 
   // Asset Library
   listAssets: () => request<BrandAsset[]>("/api/v1/assets"),

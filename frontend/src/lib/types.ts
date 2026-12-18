@@ -48,11 +48,20 @@ export interface AdSearchIngestResult {
   ads: ScrapedAd[];
 }
 
-export interface SpendCriterion {
-  label: string;
-  value: string;
-  impact: string;
-  detail: string;
+export interface DatabaseCorpusStats {
+  total_ads_indexed: number;
+  total_videos_indexed: number;
+  playable_mp4_videos: number;
+  unique_brands_indexed: number;
+  same_keyword_peers: number;
+  peer_brands: string[];
+}
+
+export interface DatabasePatternComparison {
+  pattern_name: string;
+  database_benchmark: string;
+  this_video_status: string;
+  upgrade_action: string;
 }
 
 export interface ImprovementOpportunity {
@@ -100,27 +109,21 @@ export interface AdAnalysis {
   search_keyword: string;
   marketplace: string;
   placement: string;
-  estimated_monthly_spend_low: number;
-  estimated_monthly_spend_high: number;
-  estimated_monthly_spend_display: string;
-  estimated_cpc: number;
-  estimated_ctr: number;
-  category_benchmark_ctr: number;
-  ctr_vs_benchmark_pct: number;
-  estimated_impression_share_pct: number;
-  estimated_monthly_clicks: number;
   creative_score: number;
-  headline_char_count: int_or_num;
+  headline_char_count: number;
   amazon_compliance_passed: boolean;
-  spend_criteria: SpendCriterion[];
+  video_ai_engine: string;
+  video_ai_model: string;
+  video_ai_summary: string;
+  visual_elements_detected: string[];
+  database_corpus: DatabaseCorpusStats;
+  database_comparisons: DatabasePatternComparison[];
   why_it_works: string[];
   improvement_opportunities: ImprovementOpportunity[];
   video_breakdown: VideoBreakdown;
   sb_upgrade_brief: string;
   sp_video_brief: string;
 }
-
-type int_or_num = number;
 
 export interface BrandAsset {
   id: string;

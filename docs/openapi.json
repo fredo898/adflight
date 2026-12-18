@@ -137,8 +137,50 @@
         "tags": [
           "Ads Discovery Library"
         ],
-        "summary": "Get deep-dive creative teardown, estimated spend/CTR criteria, and brand improvement plan",
+        "summary": "Get Video AI creative breakdown & cross-database pattern benchmark",
         "operationId": "get_ad_analysis_api_v1_ads__ad_id__analysis_get",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ad Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdAnalysisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ads/{ad_id}/video-ai-analyze": {
+      "post": {
+        "tags": [
+          "Ads Discovery Library"
+        ],
+        "summary": "Run live Multimodal Video AI (Gemini Vision) frame-by-frame scan on the ad's MP4 & benchmark against video database",
+        "operationId": "run_video_ai_analysis_api_v1_ads__ad_id__video_ai_analyze_post",
         "parameters": [
           {
             "name": "ad_id",
@@ -1422,42 +1464,6 @@
             "type": "string",
             "title": "Placement"
           },
-          "estimated_monthly_spend_low": {
-            "type": "integer",
-            "title": "Estimated Monthly Spend Low"
-          },
-          "estimated_monthly_spend_high": {
-            "type": "integer",
-            "title": "Estimated Monthly Spend High"
-          },
-          "estimated_monthly_spend_display": {
-            "type": "string",
-            "title": "Estimated Monthly Spend Display"
-          },
-          "estimated_cpc": {
-            "type": "number",
-            "title": "Estimated Cpc"
-          },
-          "estimated_ctr": {
-            "type": "number",
-            "title": "Estimated Ctr"
-          },
-          "category_benchmark_ctr": {
-            "type": "number",
-            "title": "Category Benchmark Ctr"
-          },
-          "ctr_vs_benchmark_pct": {
-            "type": "number",
-            "title": "Ctr Vs Benchmark Pct"
-          },
-          "estimated_impression_share_pct": {
-            "type": "integer",
-            "title": "Estimated Impression Share Pct"
-          },
-          "estimated_monthly_clicks": {
-            "type": "integer",
-            "title": "Estimated Monthly Clicks"
-          },
           "creative_score": {
             "type": "integer",
             "title": "Creative Score"
@@ -1470,12 +1476,34 @@
             "type": "boolean",
             "title": "Amazon Compliance Passed"
           },
-          "spend_criteria": {
+          "video_ai_engine": {
+            "type": "string",
+            "title": "Video Ai Engine"
+          },
+          "video_ai_model": {
+            "type": "string",
+            "title": "Video Ai Model"
+          },
+          "video_ai_summary": {
+            "type": "string",
+            "title": "Video Ai Summary"
+          },
+          "visual_elements_detected": {
             "items": {
-              "$ref": "#/components/schemas/SpendCriterion"
+              "type": "string"
             },
             "type": "array",
-            "title": "Spend Criteria"
+            "title": "Visual Elements Detected"
+          },
+          "database_corpus": {
+            "$ref": "#/components/schemas/DatabaseCorpusStats"
+          },
+          "database_comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/DatabasePatternComparison"
+            },
+            "type": "array",
+            "title": "Database Comparisons"
           },
           "why_it_works": {
             "items": {
@@ -1511,19 +1539,15 @@
           "search_keyword",
           "marketplace",
           "placement",
-          "estimated_monthly_spend_low",
-          "estimated_monthly_spend_high",
-          "estimated_monthly_spend_display",
-          "estimated_cpc",
-          "estimated_ctr",
-          "category_benchmark_ctr",
-          "ctr_vs_benchmark_pct",
-          "estimated_impression_share_pct",
-          "estimated_monthly_clicks",
           "creative_score",
           "headline_char_count",
           "amazon_compliance_passed",
-          "spend_criteria",
+          "video_ai_engine",
+          "video_ai_model",
+          "video_ai_summary",
+          "visual_elements_detected",
+          "database_corpus",
+          "database_comparisons",
           "why_it_works",
           "improvement_opportunities",
           "video_breakdown",
@@ -2529,6 +2553,75 @@
         ],
         "title": "CreativeVariantOut"
       },
+      "DatabaseCorpusStats": {
+        "properties": {
+          "total_ads_indexed": {
+            "type": "integer",
+            "title": "Total Ads Indexed"
+          },
+          "total_videos_indexed": {
+            "type": "integer",
+            "title": "Total Videos Indexed"
+          },
+          "playable_mp4_videos": {
+            "type": "integer",
+            "title": "Playable Mp4 Videos"
+          },
+          "unique_brands_indexed": {
+            "type": "integer",
+            "title": "Unique Brands Indexed"
+          },
+          "same_keyword_peers": {
+            "type": "integer",
+            "title": "Same Keyword Peers"
+          },
+          "peer_brands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Peer Brands"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_ads_indexed",
+          "total_videos_indexed",
+          "playable_mp4_videos",
+          "unique_brands_indexed",
+          "same_keyword_peers",
+          "peer_brands"
+        ],
+        "title": "DatabaseCorpusStats"
+      },
+      "DatabasePatternComparison": {
+        "properties": {
+          "pattern_name": {
+            "type": "string",
+            "title": "Pattern Name"
+          },
+          "database_benchmark": {
+            "type": "string",
+            "title": "Database Benchmark"
+          },
+          "this_video_status": {
+            "type": "string",
+            "title": "This Video Status"
+          },
+          "upgrade_action": {
+            "type": "string",
+            "title": "Upgrade Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern_name",
+          "database_benchmark",
+          "this_video_status",
+          "upgrade_action"
+        ],
+        "title": "DatabasePatternComparison"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3298,34 +3391,6 @@
           "compliance_checks"
         ],
         "title": "SpVideoFeatureSlot"
-      },
-      "SpendCriterion": {
-        "properties": {
-          "label": {
-            "type": "string",
-            "title": "Label"
-          },
-          "value": {
-            "type": "string",
-            "title": "Value"
-          },
-          "impact": {
-            "type": "string",
-            "title": "Impact"
-          },
-          "detail": {
-            "type": "string",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "required": [
-          "label",
-          "value",
-          "impact",
-          "detail"
-        ],
-        "title": "SpendCriterion"
       },
       "SplitTestCreate": {
         "properties": {

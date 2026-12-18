@@ -123,11 +123,20 @@ class ApifyIngestResult(BaseModel):
     ads: list[ScrapedAdOut]
 
 
-class SpendCriterion(BaseModel):
-    label: str
-    value: str
-    impact: str
-    detail: str
+class DatabaseCorpusStats(BaseModel):
+    total_ads_indexed: int
+    total_videos_indexed: int
+    playable_mp4_videos: int
+    unique_brands_indexed: int
+    same_keyword_peers: int
+    peer_brands: list[str]
+
+
+class DatabasePatternComparison(BaseModel):
+    pattern_name: str
+    database_benchmark: str
+    this_video_status: str
+    upgrade_action: str
 
 
 class ImprovementOpportunity(BaseModel):
@@ -175,19 +184,15 @@ class AdAnalysisOut(BaseModel):
     search_keyword: str
     marketplace: str
     placement: str
-    estimated_monthly_spend_low: int
-    estimated_monthly_spend_high: int
-    estimated_monthly_spend_display: str
-    estimated_cpc: float
-    estimated_ctr: float
-    category_benchmark_ctr: float
-    ctr_vs_benchmark_pct: float
-    estimated_impression_share_pct: int
-    estimated_monthly_clicks: int
     creative_score: int
     headline_char_count: int
     amazon_compliance_passed: bool
-    spend_criteria: list[SpendCriterion]
+    video_ai_engine: str
+    video_ai_model: str
+    video_ai_summary: str
+    visual_elements_detected: list[str]
+    database_corpus: DatabaseCorpusStats
+    database_comparisons: list[DatabasePatternComparison]
     why_it_works: list[str]
     improvement_opportunities: list[ImprovementOpportunity]
     video_breakdown: VideoBreakdown

@@ -33,9 +33,9 @@ MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "analyze_ad_creative",
         "description": (
-            "Run a deep-dive teardown on a specific Sponsored Brand or Sponsored Products ad in the library: "
-            "estimated monthly spend, estimated CTR vs category benchmark, transparent criteria, why it works, "
-            "and concrete Sponsored Brand & Sponsored Products Video improvements."
+            "Run Multimodal Video AI & Cross-Database Pattern Benchmarking on a Sponsored Brands Video or ad: "
+            "detects visual elements, compares against all indexed videos in AdFlight's database, and recommends "
+            "concrete frame-by-frame improvements and a 3-slot SP Multi-Video plan."
         ),
         "inputSchema": {
             "type": "object",
@@ -192,7 +192,7 @@ async def _execute_tool(name: str, args: dict[str, Any], db: Session) -> dict[st
             ad = db.query(ScrapedAd).first()
         if not ad:
             return {"error": "No matching ad found in Ads Library"}
-        return analyze_scraped_ad(ad)
+        return analyze_scraped_ad(ad, db=db)
 
     if name == "get_sponsored_ads_performance":
         query = db.query(KeywordCreativePerformance)

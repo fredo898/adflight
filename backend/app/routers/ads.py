@@ -16,7 +16,10 @@ from app.schemas import (
     ScrapedAdOut,
     VideoPullRequest,
 )
-from app.services.ad_analysis_service import analyze_scraped_ad
+from app.services.ad_analysis_service import (
+    analyze_scraped_ad,
+    analyze_scraped_ad_with_video_ai,
+)
 from app.services.apify_service import ingest_raw_items, run_apify_scrape, run_live_video_pull
 
 router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
@@ -53,13 +56,25 @@ def list_ads(
 @router.get(
     "/{ad_id}/analysis",
     response_model=AdAnalysisOut,
-    summary="Get deep-dive creative teardown, estimated spend/CTR criteria, and brand improvement plan",
+    summary="Get Video AI creative breakdown & cross-database pattern benchmark",
 )
 def get_ad_analysis(ad_id: str, db: Session = Depends(get_db)) -> AdAnalysisOut:
     ad = db.query(ScrapedAd).filter(ScrapedAd.id == ad_id).first()
     if not ad:
         raise HTTPException(status_code=404, detail="Ad not found")
-    return AdAnalysisOut(**analyze_scraped_ad(ad))
+    return AdAnalysisOut(**analyze_scraped_ad(ad, db=db))
+
+
+@router.post(
+    "/{ad_id}/video-ai-analyze",
+    response_model=AdAnalysisOut,
+    summary="Run live Multimodal Video AI (Gemini Vision) frame-by-frame scan on the ad's MP4 & benchmark against video database",
+)
+async def run_video_ai_analysis(ad_id: str, db: Session = Depends(get_db)) -> AdAnalysisOut:
+    ad = db.query(ScrapedAd).filter(ScrapedAd.id == ad_id).first()
+    if not ad:
+        raise HTTPException(status_code=404, detail="Ad not found")
+    return AdAnalysisOut(**(await analyze_scraped_ad_with_video_ai(ad, db=db)))
 
 
 @router.post(
