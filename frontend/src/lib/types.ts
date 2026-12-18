@@ -14,6 +14,7 @@ export interface WorkspaceOverview {
     split_tests: number;
     amazon_pushes: number;
     keywords: number;
+    connected_accounts?: number;
   };
 }
 
@@ -45,6 +46,8 @@ export interface AdSearchIngestResult {
   received_count: number;
   cleaned_inserted_count: number;
   duplicates_skipped: number;
+  tokens_spent?: number;
+  remaining_tokens?: number | null;
   ads: ScrapedAd[];
 }
 
@@ -335,10 +338,94 @@ export interface KeywordMismatchOpportunity {
 
 export interface AmazonConnectionStatus {
   mode: string;
+  provider?: string;
   connected: boolean;
   account_id: string;
   capabilities: string[];
   total_pushes: number;
+  connected_accounts_count?: number;
+  supports_one_click_connect?: boolean;
+}
+
+export interface AmazonConnectStartResponse {
+  provider: "datadoe" | "direct";
+  region: string;
+  marketplace: string;
+  state: string;
+  approval_token: string;
+  authorization_url: string;
+  scopes: string[];
+  instructions: string;
+}
+
+export interface AmazonAccountConnection {
+  id: string;
+  provider: string;
+  brand_name: string;
+  account_id: string;
+  profile_id: string;
+  brand_entity_id?: string | null;
+  region: string;
+  marketplace: string;
+  approval_token: string;
+  scopes: string[];
+  status: string;
+  connected_at: string;
+  expires_at?: string | null;
+}
+
+export interface UsageRateItem {
+  key: string;
+  category: "scraping" | "video_asset" | "included_free" | string;
+  label: string;
+  tokens: number;
+  retail_usd: number;
+  estimated_cogs_usd: number;
+  net_margin_pct: number;
+  description: string;
+}
+
+export interface TopUpPack {
+  pack_id: "starter_20" | "growth_50" | "agency_100" | string;
+  label: string;
+  price_usd: number;
+  tokens: number;
+  est_stripe_fee_usd: number;
+  approx_scrapes: number;
+  approx_15s_videos: number;
+}
+
+export interface UsageLedgerEntry {
+  id: string;
+  action_type: string;
+  action_label: string;
+  tokens_delta: number;
+  retail_usd: number;
+  estimated_cogs_usd: number;
+  stripe_fee_usd: number;
+  net_margin_pct: number;
+  reference_id?: string | null;
+  created_at: string;
+}
+
+export interface BillingSummary {
+  plan_name: string;
+  base_plan_monthly_usd: number;
+  recommended_annual_usd: number;
+  stripe_billing_note: string;
+  token_unit_price_usd: number;
+  target_gross_margin_pct: number;
+  remaining_tokens: number;
+  remaining_value_usd: number;
+  tokens_charged_only_for: string[];
+  included_free_features: string[];
+  rate_card: UsageRateItem[];
+  topup_packs: TopUpPack[];
+  realized_usage_retail_usd: number;
+  realized_usage_cogs_usd: number;
+  realized_stripe_fees_usd: number;
+  realized_net_margin_pct: number;
+  recent_ledger: UsageLedgerEntry[];
 }
 
 export interface AmazonPushLog {
@@ -367,4 +454,5 @@ export type ActiveTab =
   | "studio"
   | "discussions"
   | "split-tests"
+  | "billing"
   | "api";

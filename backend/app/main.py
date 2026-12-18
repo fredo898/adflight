@@ -8,11 +8,13 @@ from pathlib import Path
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine, get_db
 from app.models import (
+    AmazonAccountConnection,
     BrandAsset,
     CreativeThread,
     CreativeVariant,
@@ -20,9 +22,10 @@ from app.models import (
     KeywordCreativePerformance,
     ScrapedAd,
     SplitTest,
+    UsageLedgerEntry,
     WorkspaceState,
 )
-from app.routers import ads, assets, datadoe, discussions, mcp, performance, reviews, split_tests, studio
+from app.routers import ads, assets, billing, datadoe, discussions, mcp, performance, reviews, split_tests, studio
 from app.schemas import WorkspaceOverview
 from app.seed import seed_database
 
@@ -32,6 +35,12 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    # Idempotent migration for pre-existing SQLite workspaces
+    try:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE workspace_state ADD COLUMN base_plan_monthly_usd FLOAT DEFAULT 1.0"))
+    except Exception:
+        pass
     uploads_dir = Path(settings.uploads_dir)
     uploads_dir.mkdir(parents=True, exist_ok=True)
     db = SessionLocal()
@@ -76,6 +85,7 @@ app.include_router(reviews.router)
 app.include_router(performance.router)
 app.include_router(split_tests.router)
 app.include_router(datadoe.router)
+app.include_router(billing.router)
 app.include_router(mcp.router)
 
 
@@ -108,5 +118,6 @@ def workspace_overview(db: Session = Depends(get_db)) -> WorkspaceOverview:
             "split_tests": db.query(SplitTest).count(),
             "amazon_pushes": db.query(DataDoePushLog).count(),
             "keywords": db.query(KeywordCreativePerformance).count(),
+            "connected_accounts": db.query(AmazonAccountConnection).count(),
         },
     )

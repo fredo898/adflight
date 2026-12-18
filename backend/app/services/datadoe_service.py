@@ -13,9 +13,10 @@ to send live requests; defaults to `mock` sandbox mode for open-source demos.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import random
 from typing import Any
+from urllib.parse import urlencode
 from uuid import uuid4
 
 import httpx
@@ -23,6 +24,97 @@ import httpx
 from app.config import get_settings
 from app.models import CreativeVariant, SplitTest
 from app.services.amazon_compliance import build_sp_video_filename, evaluate_creative_compliance
+
+REGIONAL_LWA_ENDPOINTS: dict[str, dict[str, str]] = {
+    "NA": {
+        "auth_url": "https://www.amazon.com/ap/oa",
+        "token_url": "https://api.amazon.com/auth/o2/token",
+        "api_host": "https://advertising-api.amazon.com",
+    },
+    "EU": {
+        "auth_url": "https://eu.account.amazon.com/ap/oa",
+        "token_url": "https://api.amazon.co.uk/auth/o2/token",
+        "api_host": "https://advertising-api-eu.amazon.com",
+    },
+    "FE": {
+        "auth_url": "https://apac.account.amazon.com/ap/oa",
+        "token_url": "https://api.amazon.co.jp/auth/o2/token",
+        "api_host": "https://advertising-api-fe.amazon.com",
+    },
+}
+
+
+def build_one_click_connect_session(
+    brand_name: str,
+    region: str = "NA",
+    marketplace: str = "US",
+    provider_override: str | None = None,
+) -> dict[str, Any]:
+    """Generate a 1-button Amazon Ads client onboarding link.
+
+    - `datadoe` (default): Uses DataDoe's branded approval token flow so sellers click
+      one button, approve on the branded page, and sync Amazon Ads bidirectionally with
+      zero SP-API involvement (matching the Rivit Rocket production workflow).
+    - `direct`: Uses your agency's Login with Amazon (LwA) OAuth 2.0 consent URL for
+      direct Amazon Ads API access at 1,000+ seller scale.
+    """
+    settings = get_settings()
+    provider = provider_override or settings.amazon_ads_provider
+    state = f"af_st_{uuid4().hex[:16]}"
+    approval_token = f"dd_apv_{uuid4().hex[:14]}" if provider == "datadoe" else f"lwa_code_{uuid4().hex[:14]}"
+    scopes = ["advertising::campaign_management"]
+
+    if provider == "direct":
+        endpoints = REGIONAL_LWA_ENDPOINTS.get(region, REGIONAL_LWA_ENDPOINTS["NA"])
+        client_id = settings.amazon_lwa_client_id or "amzn1.application-oa2-client.demo_adflight"
+        query = urlencode(
+            {
+                "client_id": client_id,
+                "scope": " ".join(scopes),
+                "response_type": "code",
+                "redirect_uri": settings.amazon_lwa_redirect_uri,
+                "state": state,
+            }
+        )
+        authorization_url = f"{endpoints['auth_url']}?{query}"
+        instructions = (
+            f"Direct Amazon Ads LwA OAuth ({region}): seller logs in once, approves "
+            "advertising::campaign_management, and AdFlight exchanges the 5-minute code "
+            "for a 365-day refresh token + profileId."
+        )
+    else:
+        query = urlencode(
+            {
+                "brand": settings.datadoe_brand_id,
+                "client_name": brand_name,
+                "region": region,
+                "marketplace": marketplace,
+                "approval_token": approval_token,
+                "scope": "advertising::campaign_management",
+                "state": state,
+            }
+        )
+        authorization_url = f"{settings.datadoe_connect_url.rstrip('/')}?{query}"
+        instructions = (
+            f"DataDoe Branded 1-Click Connect ({region}/{marketplace}): seller approves "
+            "Amazon Ads access via your branded approval token (no SP-API required)."
+        )
+
+    return {
+        "provider": provider,
+        "region": region,
+        "marketplace": marketplace,
+        "state": state,
+        "approval_token": approval_token,
+        "authorization_url": authorization_url,
+        "scopes": scopes,
+        "instructions": instructions,
+    }
+
+
+def default_connection_expiry() -> datetime:
+    """Amazon Ads OAuth / branded refresh tokens expire 365 days after consent."""
+    return datetime.now(timezone.utc) + timedelta(days=365)
 
 DELEGATED_AMAZON_SCOPES = [
     "advertising::creative_assets:write (Stage 1 Asset Library via DataDoe)",

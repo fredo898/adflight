@@ -139,8 +139,12 @@ export function AdsLibraryPanel({
         max_items: 6,
         use_live_apify: true,
       });
+      const spentText =
+        typeof res.tokens_spent === "number" && res.tokens_spent > 0
+          ? ` · ${res.tokens_spent} scrape tokens ($${(res.tokens_spent * 0.1).toFixed(2)})`
+          : "";
       setScrapeMessage(
-        `Live Amazon sync (${res.mode === "live_search" ? "Live" : "Demo"}): cleaned & added ${res.cleaned_inserted_count} ads (${res.duplicates_skipped} duplicates skipped).`
+        `Live Amazon sync (${res.mode === "live_search" ? "Live" : "Demo"}): cleaned & added ${res.cleaned_inserted_count} ads (${res.duplicates_skipped} duplicates skipped)${spentText}.`
       );
       await onRefresh();
     } catch (err) {
@@ -201,7 +205,7 @@ export function AdsLibraryPanel({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A5C36] hover:bg-[#063B23] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
             >
               {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Film className="w-3.5 h-3.5" />}
-              {scraping ? "Pulling Live SB Banners & Videos (~35s)..." : "Pull Live SB Banners & Videos"}
+              {scraping ? "Pulling Live SB Banners & Videos (~35s)..." : "Pull Live SB Banners & Videos (10 Tokens)"}
             </button>
           </form>
 

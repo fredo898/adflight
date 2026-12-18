@@ -5,6 +5,7 @@ import {
   AlertCircle,
   CheckSquare,
   ExternalLink,
+  Link2,
   RefreshCw,
 } from "lucide-react";
 import { AdAnalysisModal } from "@/components/AdAnalysisModal";
@@ -12,14 +13,17 @@ import { AdsLibraryPanel } from "@/components/AdsLibraryPanel";
 import { AiStudioPanel } from "@/components/AiStudioPanel";
 import { ApiExplorerPanel } from "@/components/ApiExplorerPanel";
 import { AssetLibraryPanel } from "@/components/AssetLibraryPanel";
+import { BillingOnboardingPanel } from "@/components/BillingOnboardingPanel";
 import { DiscussionPanel } from "@/components/DiscussionPanel";
 import { Sidebar } from "@/components/Sidebar";
 import { SplitTestPanel } from "@/components/SplitTestPanel";
 import { API_BASE, api } from "@/lib/api";
 import type {
   ActiveTab,
+  AmazonAccountConnection,
   AmazonConnectionStatus,
   AmazonPushLog,
+  BillingSummary,
   BrandAsset,
   CreativeVariant,
   KeywordMismatchOpportunity,
@@ -42,7 +46,9 @@ export default function HomePage() {
   const [keywordPerformance, setKeywordPerformance] = useState<KeywordPerformance[]>([]);
   const [keywordMismatches, setKeywordMismatches] = useState<KeywordMismatchOpportunity[]>([]);
   const [amazonStatus, setAmazonStatus] = useState<AmazonConnectionStatus | null>(null);
+  const [amazonAccounts, setAmazonAccounts] = useState<AmazonAccountConnection[]>([]);
   const [amazonLogs, setAmazonLogs] = useState<AmazonPushLog[]>([]);
+  const [billingSummary, setBillingSummary] = useState<BillingSummary | null>(null);
   const [mcpTools, setMcpTools] = useState<McpToolInfo[]>([]);
 
   const [selectedReferenceIds, setSelectedReferenceIds] = useState<string[]>([]);
@@ -56,20 +62,35 @@ export default function HomePage() {
   const loadAll = useCallback(async () => {
     try {
       setError(null);
-      const [ws, adList, assetList, creativeList, testList, sbAudit, kwPerf, kwMis, amznStatus, amznLogs, mcp] =
-        await Promise.all([
-          api.getWorkspace(),
-          api.listAds(),
-          api.listAssets(),
-          api.listCreatives(),
-          api.listSplitTests(),
-          api.getSbStructure(),
-          api.listKeywordPerformance(),
-          api.listKeywordMismatches(),
-          api.getAmazonStatus(),
-          api.listAmazonLogs(),
-          api.listMcpTools(),
-        ]);
+      const [
+        ws,
+        adList,
+        assetList,
+        creativeList,
+        testList,
+        sbAudit,
+        kwPerf,
+        kwMis,
+        amznStatus,
+        amznAccts,
+        amznLogs,
+        billing,
+        mcp,
+      ] = await Promise.all([
+        api.getWorkspace(),
+        api.listAds(),
+        api.listAssets(),
+        api.listCreatives(),
+        api.listSplitTests(),
+        api.getSbStructure(),
+        api.listKeywordPerformance(),
+        api.listKeywordMismatches(),
+        api.getAmazonStatus(),
+        api.listAmazonAccounts(),
+        api.listAmazonLogs(),
+        api.getBillingSummary(),
+        api.listMcpTools(),
+      ]);
       setWorkspace(ws);
       setAds(adList);
       setAssets(assetList);
@@ -79,7 +100,9 @@ export default function HomePage() {
       setKeywordPerformance(kwPerf);
       setKeywordMismatches(kwMis);
       setAmazonStatus(amznStatus);
+      setAmazonAccounts(amznAccts);
       setAmazonLogs(amznLogs);
+      setBillingSummary(billing);
       setMcpTools(mcp.tools || []);
 
       setSelectedReferenceIds((prev) =>
@@ -160,6 +183,13 @@ export default function HomePage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setActiveTab("billing")}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-[#137A4B] hover:bg-[#063B23] text-white cursor-pointer"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              Connect Amazon Ads ({amazonAccounts.length})
+            </button>
             <button
               onClick={() => setActiveTab("discussions")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-[#CFD8D0] hover:border-[#0A5C36] text-[#063B23] cursor-pointer"
@@ -299,6 +329,14 @@ export default function HomePage() {
               keywordMismatches={keywordMismatches}
               onRefresh={loadAll}
               onCreateFromMismatch={handleCreateFromMismatch}
+            />
+          )}
+
+          {activeTab === "billing" && (
+            <BillingOnboardingPanel
+              billing={billingSummary}
+              accounts={amazonAccounts}
+              onRefresh={loadAll}
             />
           )}
 

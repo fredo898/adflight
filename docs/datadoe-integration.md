@@ -175,15 +175,21 @@ To prevent unreviewed AI drafts from ever hitting a live Amazon Ads account:
 
 ---
 
-## 5. Environment Configuration
+## 5. Environment Configuration & 1-Button Onboarding Adapter
 
-Copy `.env.example` to `.env` and set your DataDoe credentials when ready to switch from Sandbox to Live:
+Copy `.env.example` to `.env` and configure your connector mode. AdFlight uses a pluggable provider adapter (`AMAZON_ADS_PROVIDER=datadoe|direct`) so you can launch immediately with **DataDoe branded approval tokens** (zero SP-API required) and swap cleanly to **Direct Amazon Ads LwA OAuth** once scale justifies it:
 
 ```env
+AMAZON_ADS_PROVIDER=datadoe
 DATADOE_MODE=live
-DATADOE_API_URL=https://api.datadoe.io/v1
+DATADOE_API_URL=https://api.datadoe.com/v1
+DATADOE_CONNECT_URL=https://app.datadoe.com/connect/amazon-ads
+DATADOE_BRAND_ID=adflight
 DATADOE_API_KEY=dd_live_xxxxxxxxxxxx
 DATADOE_ACCOUNT_ID=dd_acct_xxxxxxxxxxxx
 ```
 
-> **Using DataDoe MCP alongside AdFlight?** You can point Claude, Cursor, or Antigravity at [DataDoe's MCP server](https://www.datadoe.com/connect/amazon/mcp) to inspect live SP-API inventory/profitability, while AdFlight handles the structured creative library, Brand/Agency visual annotation threads, and OpenAPI publishing pipeline.
+- **1-Button Client Connect:** `POST /api/v1/amazon/connect/start` → generates the branded approval URL (`approval_token`), and `POST /api/v1/amazon/connect/complete` persists the connected `profileId`, `brandEntityId`, and 365-day token lifecycle.
+- **Full Onboarding & `$1/mo` Pricing Plan:** See [`docs/amazon-ads-onboarding-and-pricing-plan.md`](./amazon-ads-onboarding-and-pricing-plan.md).
+
+> **Using DataDoe MCP alongside AdFlight?** You can point Claude, Cursor, or Antigravity at AdFlight's `/mcp` server (including `list_scraped_video_mp4s` for SERP-extracted US SBV MP4s) alongside [DataDoe's MCP server](https://www.datadoe.com/connect/amazon/mcp).

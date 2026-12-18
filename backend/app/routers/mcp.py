@@ -46,10 +46,30 @@ MCP_TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "list_scraped_video_mp4s",
+        "description": (
+            "Return all SERP-extracted Amazon Sponsored Brands Video & Sponsored Products Video ads with their "
+            "direct playable MP4 file URLs (video_url), ASINs, brands, placements, and keywords so LLMs can "
+            "sync and analyze US SERP videos even without a US Amazon Ad Library."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "keyword": {"type": "string", "description": "Optional search keyword filter"},
+                "brand": {"type": "string", "description": "Optional brand filter"},
+                "only_playable_mp4": {
+                    "type": "boolean",
+                    "default": True,
+                    "description": "When true, returns only videos with an extracted direct MP4 URL.",
+                },
+            },
+        },
+    },
+    {
         "name": "get_keyword_ad_landscape",
         "description": (
-            "Return all discovered Amazon Sponsored Brand and Sponsored Products ads grouped by search keyword, "
-            "including brand names, prices, ratings, and quality scores."
+            "Return all discovered Amazon Sponsored Brand, Sponsored Brands Video, and Sponsored Products ads "
+            "grouped by search keyword, including brand names, ASINs, direct MP4 video URLs, prices, ratings, and quality scores."
         ),
         "inputSchema": {
             "type": "object",
@@ -156,6 +176,46 @@ def list_mcp_tools_http() -> dict[str, Any]:
 
 
 async def _execute_tool(name: str, args: dict[str, Any], db: Session) -> dict[str, Any]:
+    if name == "list_scraped_video_mp4s":
+        query = db.query(ScrapedAd)
+        if args.get("keyword"):
+            query = query.filter(ScrapedAd.search_keyword.ilike(f"%{args['keyword']}%"))
+        if args.get("brand"):
+            query = query.filter(ScrapedAd.brand_name.ilike(f"%{args['brand']}%"))
+        only_mp4 = args.get("only_playable_mp4", True)
+        ads = query.all()
+        videos = []
+        for a in ads:
+            is_video = "video" in a.ad_type.lower() or bool(a.video_url)
+            if not is_video:
+                continue
+            if only_mp4 and not a.video_url:
+                continue
+            videos.append(
+                {
+                    "ad_id": a.id,
+                    "asin": a.asin,
+                    "brand_name": a.brand_name,
+                    "ad_type": a.ad_type,
+                    "search_keyword": a.search_keyword,
+                    "marketplace": a.marketplace,
+                    "placement": a.placement,
+                    "headline": a.headline,
+                    "video_mp4_url": a.video_url,
+                    "thumbnail_url": a.image_url,
+                    "landing_url": a.landing_url,
+                    "rating": a.rating,
+                    "review_count": a.review_count,
+                    "price": a.price_display,
+                    "duration_seconds": (a.raw_payload or {}).get("duration_seconds"),
+                }
+            )
+        return {
+            "total_videos": len(videos),
+            "note": "Direct SERP-extracted Amazon MP4 URLs synced via AdFlight MCP (covers US where Amazon Ad Library does not exist).",
+            "videos": videos,
+        }
+
     if name == "get_keyword_ad_landscape":
         query = db.query(ScrapedAd)
         if args.get("keyword"):
@@ -166,10 +226,14 @@ async def _execute_tool(name: str, args: dict[str, Any], db: Session) -> dict[st
             grouped.setdefault(a.search_keyword, []).append(
                 {
                     "ad_id": a.id,
+                    "asin": a.asin,
                     "brand_name": a.brand_name,
                     "ad_type": a.ad_type,
                     "headline": a.headline,
                     "placement": a.placement,
+                    "video_mp4_url": a.video_url,
+                    "image_url": a.image_url,
+                    "landing_url": a.landing_url,
                     "price": a.price_display,
                     "rating": a.rating,
                     "review_count": a.review_count,

@@ -23,10 +23,12 @@ from app.services.amazon_compliance import (
     AMAZON_FORMAT_SPECS,
     evaluate_creative_compliance,
 )
+from app.services.billing_service import (
+    charge_usage_tokens,
+    is_video_ad_type,
+)
 
 router = APIRouter(prefix="/api/v1/studio", tags=["AI Studio"])
-
-CREDITS_PER_GENERATION = 25
 
 
 @router.get(
@@ -71,22 +73,25 @@ def list_creatives(
 @router.post(
     "/generate",
     response_model=CreativeGenerateResponse,
-    summary="Generate Amazon Sponsored Ad creative variants from brief, reference ads & brand assets",
+    summary="Generate creatives (0 tokens for static banners/copy; 50 tokens for Video asset production)",
 )
 async def generate_creatives(
     payload: CreativeGenerateRequest,
     db: Session = Depends(get_db),
 ) -> CreativeGenerateResponse:
-    workspace = db.query(WorkspaceState).first()
-    if not workspace:
-        workspace = WorkspaceState(id=1, ai_credits=2450)
-        db.add(workspace)
-        db.commit()
-        db.refresh(workspace)
-
-    cost = CREDITS_PER_GENERATION
-    if workspace.ai_credits < cost:
-        raise HTTPException(status_code=402, detail="Insufficient AI credits for generation.")
+    # Strict metering policy: tokens are ONLY charged for producing video assets (and scraping).
+    # Static Sponsored Brand / Display / Products creative generation is included in $1/mo access.
+    is_video = is_video_ad_type(payload.ad_type)
+    rate_key = "video_asset_standard" if is_video else "static_creative"
+    cost, remaining_tokens, _ = charge_usage_tokens(
+        db=db,
+        rate_key=rate_key,
+        action_label=(
+            f"Video Asset Production: {payload.ad_type} ({payload.brand_name})"
+            if is_video
+            else f"Included Static Creative: {payload.ad_type} ({payload.brand_name})"
+        ),
+    )
 
     reference_ads = (
         db.query(ScrapedAd).filter(ScrapedAd.id.in_(payload.reference_ad_ids)).all()
@@ -127,12 +132,11 @@ async def generate_creatives(
             reference_ad_ids=payload.reference_ad_ids,
             asset_ids=payload.asset_ids,
             approval_status="in_review",
-            credits_spent=cost // max(len(generated_items), 1),
+            credits_spent=cost // max(len(generated_items), 1) if cost > 0 else 0,
         )
         db.add(variant)
         created.append(variant)
 
-    workspace.ai_credits -= cost
     db.commit()
     for v in created:
         db.refresh(v)
@@ -141,7 +145,7 @@ async def generate_creatives(
         batch_id=batch_id,
         provider_used=provider_used,
         credits_spent=cost,
-        remaining_credits=workspace.ai_credits,
+        remaining_credits=remaining_tokens,
         variants=[CreativeVariantOut.model_validate(v) for v in created],
     )
 

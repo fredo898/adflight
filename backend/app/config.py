@@ -31,11 +31,26 @@ class Settings(BaseSettings):
     openai_text_model: str = "gpt-4o-mini"
     openai_image_model: str = "gpt-image-1"
 
-    # DataDoe connector (Amazon Ads API proxy/bridge)
-    datadoe_api_url: str = "https://api.datadoe.io/v1"
+    # Amazon Ads Provider Layer (DataDoe branded approval token today; direct LwA OAuth at scale)
+    amazon_ads_provider: Literal["datadoe", "direct"] = "datadoe"
+    datadoe_api_url: str = "https://api.datadoe.com/v1"
+    datadoe_connect_url: str = "https://app.datadoe.com/connect/amazon-ads"
+    datadoe_brand_id: str = "adflight"
     datadoe_api_key: str = ""
     datadoe_account_id: str = ""
     datadoe_mode: Literal["mock", "live"] = "mock"
+
+    # Optional Direct Amazon Ads API (Login with Amazon) credentials for 1,000+ seller scale
+    amazon_lwa_client_id: str = ""
+    amazon_lwa_client_secret: str = ""
+    amazon_lwa_redirect_uri: str = "http://localhost:8000/api/v1/amazon/connect/callback"
+
+    # $1/mo Access + 80%-Margin Token Metering (Tokens ONLY for Scraping & Video Asset Production)
+    base_plan_monthly_usd: float = 1.00
+    base_plan_annual_usd: float = 12.00
+    token_unit_price_usd: float = 0.10  # 1 token = $0.10
+    target_gross_margin_pct: float = 80.0
+    stripe_fee_pct: float = 3.5
 
     # Networking & storage
     cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"

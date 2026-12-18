@@ -273,7 +273,7 @@
         "tags": [
           "Ads Discovery Library"
         ],
-        "summary": "Pull and clean live Amazon Sponsored Ads for a search keyword",
+        "summary": "Pull and clean live Amazon Sponsored Ads for a search keyword (10 usage tokens / $1.00 \u2014 80%+ margin)",
         "operationId": "trigger_apify_scrape_api_v1_ads_scrape_post",
         "requestBody": {
           "content": {
@@ -314,7 +314,7 @@
         "tags": [
           "Ads Discovery Library"
         ],
-        "summary": "Pull actual playable Amazon MP4 product videos for target ASINs",
+        "summary": "Pull actual playable Amazon MP4 product videos for target ASINs (15 usage tokens / $1.50 \u2014 80%+ margin)",
         "operationId": "pull_live_amazon_videos_api_v1_ads_pull_videos_post",
         "requestBody": {
           "content": {
@@ -655,7 +655,7 @@
         "tags": [
           "AI Studio"
         ],
-        "summary": "Generate Amazon Sponsored Ad creative variants from brief, reference ads & brand assets",
+        "summary": "Generate creatives (0 tokens for static banners/copy; 50 tokens for Video asset production)",
         "operationId": "generate_creatives_api_v1_studio_generate_post",
         "requestBody": {
           "content": {
@@ -1466,9 +1466,9 @@
     "/api/v1/amazon/status": {
       "get": {
         "tags": [
-          "Amazon Ads Publishing"
+          "Amazon Ads Onboarding & Publishing"
         ],
-        "summary": "Inspect Amazon Ads account connection status and capabilities",
+        "summary": "Inspect Amazon Ads account connection status, provider mode, and capabilities",
         "operationId": "amazon_connection_status_api_v1_amazon_status_get",
         "responses": {
           "200": {
@@ -1484,10 +1484,163 @@
         }
       }
     },
+    "/api/v1/amazon/accounts": {
+      "get": {
+        "tags": [
+          "Amazon Ads Onboarding & Publishing"
+        ],
+        "summary": "List connected seller & agency Amazon Ads accounts",
+        "operationId": "list_connected_accounts_api_v1_amazon_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AmazonAccountConnectionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Connected Accounts Api V1 Amazon Accounts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/amazon/connect/start": {
+      "post": {
+        "tags": [
+          "Amazon Ads Onboarding & Publishing"
+        ],
+        "summary": "Start 1-button Amazon Ads onboarding (DataDoe branded approval token or Direct LwA OAuth)",
+        "operationId": "start_one_click_connect_api_v1_amazon_connect_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmazonConnectStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmazonConnectStartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/amazon/connect/complete": {
+      "post": {
+        "tags": [
+          "Amazon Ads Onboarding & Publishing"
+        ],
+        "summary": "Complete 1-button onboarding callback and store connected Amazon Ads profile",
+        "operationId": "complete_one_click_connect_api_v1_amazon_connect_complete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AmazonConnectCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmazonAccountConnectionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/amazon/accounts/{connection_id}": {
+      "delete": {
+        "tags": [
+          "Amazon Ads Onboarding & Publishing"
+        ],
+        "summary": "Disconnect an onboarded Amazon Ads account",
+        "operationId": "disconnect_amazon_account_api_v1_amazon_accounts__connection_id__delete",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Connection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Disconnect Amazon Account Api V1 Amazon Accounts  Connection Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/amazon/logs": {
       "get": {
         "tags": [
-          "Amazon Ads Publishing"
+          "Amazon Ads Onboarding & Publishing"
         ],
         "summary": "List creative upload pushes to Amazon Ads",
         "operationId": "list_push_logs_api_v1_amazon_logs_get",
@@ -1512,7 +1665,7 @@
     "/api/v1/amazon/publish": {
       "post": {
         "tags": [
-          "Amazon Ads Publishing"
+          "Amazon Ads Onboarding & Publishing"
         ],
         "summary": "Push an approved creative package to Amazon Ads",
         "operationId": "publish_to_amazon_api_v1_amazon_publish_post",
@@ -1533,6 +1686,93 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AmazonPushLogOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/summary": {
+      "get": {
+        "tags": [
+          "Billing & Usage Metering"
+        ],
+        "summary": "Inspect $1/mo base plan, 80%-margin token rate card (Scraping & Video only), and realized margin",
+        "operationId": "get_billing_summary_api_v1_billing_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingSummaryOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/ledger": {
+      "get": {
+        "tags": [
+          "Billing & Usage Metering"
+        ],
+        "summary": "List recent token usage events and prepaid top-ups",
+        "operationId": "list_usage_ledger_api_v1_billing_ledger_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsageLedgerEntryOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Usage Ledger Api V1 Billing Ledger Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/topup": {
+      "post": {
+        "tags": [
+          "Billing & Usage Metering"
+        ],
+        "summary": "Purchase/credit a prepaid usage token pack ($20 / $50 / $100) for Scraping & Video Assets",
+        "operationId": "purchase_token_pack_api_v1_billing_topup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenTopUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenTopUpResponse"
                 }
               }
             }
@@ -1895,11 +2135,312 @@
         ],
         "title": "AdChatResponse"
       },
+      "AmazonAccountConnectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "profile_id": {
+            "type": "string",
+            "title": "Profile Id"
+          },
+          "brand_entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Entity Id"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "approval_token": {
+            "type": "string",
+            "title": "Approval Token"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Connected At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "brand_name",
+          "account_id",
+          "profile_id",
+          "region",
+          "marketplace",
+          "approval_token",
+          "scopes",
+          "status",
+          "connected_at"
+        ],
+        "title": "AmazonAccountConnectionOut"
+      },
+      "AmazonConnectCompleteRequest": {
+        "properties": {
+          "brand_name": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Brand Name",
+            "default": "Everleaf Outdoor Gear"
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "NA",
+              "EU",
+              "FE"
+            ],
+            "title": "Region",
+            "default": "NA"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "US",
+              "CA",
+              "UK",
+              "DE",
+              "JP"
+            ],
+            "title": "Marketplace",
+            "default": "US"
+          },
+          "approval_token": {
+            "type": "string",
+            "minLength": 6,
+            "title": "Approval Token"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "datadoe",
+                  "direct"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
+          },
+          "brand_entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand Entity Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "approval_token"
+        ],
+        "title": "AmazonConnectCompleteRequest"
+      },
+      "AmazonConnectStartRequest": {
+        "properties": {
+          "brand_name": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Brand Name",
+            "default": "Everleaf Outdoor Gear"
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "NA",
+              "EU",
+              "FE"
+            ],
+            "title": "Region",
+            "default": "NA"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "US",
+              "CA",
+              "UK",
+              "DE",
+              "JP"
+            ],
+            "title": "Marketplace",
+            "default": "US"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "datadoe",
+                  "direct"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider",
+            "description": "Defaults to configured AMAZON_ADS_PROVIDER (datadoe branded approval token or direct LwA)."
+          }
+        },
+        "type": "object",
+        "title": "AmazonConnectStartRequest"
+      },
+      "AmazonConnectStartResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "datadoe",
+              "direct"
+            ],
+            "title": "Provider"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "approval_token": {
+            "type": "string",
+            "title": "Approval Token"
+          },
+          "authorization_url": {
+            "type": "string",
+            "title": "Authorization Url"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Scopes"
+          },
+          "instructions": {
+            "type": "string",
+            "title": "Instructions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "region",
+          "marketplace",
+          "state",
+          "approval_token",
+          "authorization_url",
+          "scopes",
+          "instructions"
+        ],
+        "title": "AmazonConnectStartResponse"
+      },
       "AmazonConnectionStatusOut": {
         "properties": {
           "mode": {
             "type": "string",
             "title": "Mode"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "default": "datadoe"
           },
           "connected": {
             "type": "boolean",
@@ -1919,6 +2460,16 @@
           "total_pushes": {
             "type": "integer",
             "title": "Total Pushes"
+          },
+          "connected_accounts_count": {
+            "type": "integer",
+            "title": "Connected Accounts Count",
+            "default": 0
+          },
+          "supports_one_click_connect": {
+            "type": "boolean",
+            "title": "Supports One Click Connect",
+            "default": true
           }
         },
         "type": "object",
@@ -2114,6 +2665,22 @@
             "type": "integer",
             "title": "Duplicates Skipped"
           },
+          "tokens_spent": {
+            "type": "integer",
+            "title": "Tokens Spent",
+            "default": 0
+          },
+          "remaining_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Tokens"
+          },
           "ads": {
             "items": {
               "$ref": "#/components/schemas/ScrapedAdOut"
@@ -2181,6 +2748,113 @@
           "search_keyword"
         ],
         "title": "ApifyScrapeRequest"
+      },
+      "BillingSummaryOut": {
+        "properties": {
+          "plan_name": {
+            "type": "string",
+            "title": "Plan Name"
+          },
+          "base_plan_monthly_usd": {
+            "type": "number",
+            "title": "Base Plan Monthly Usd"
+          },
+          "recommended_annual_usd": {
+            "type": "number",
+            "title": "Recommended Annual Usd"
+          },
+          "stripe_billing_note": {
+            "type": "string",
+            "title": "Stripe Billing Note"
+          },
+          "token_unit_price_usd": {
+            "type": "number",
+            "title": "Token Unit Price Usd"
+          },
+          "target_gross_margin_pct": {
+            "type": "number",
+            "title": "Target Gross Margin Pct"
+          },
+          "remaining_tokens": {
+            "type": "integer",
+            "title": "Remaining Tokens"
+          },
+          "remaining_value_usd": {
+            "type": "number",
+            "title": "Remaining Value Usd"
+          },
+          "tokens_charged_only_for": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tokens Charged Only For"
+          },
+          "included_free_features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Included Free Features"
+          },
+          "rate_card": {
+            "items": {
+              "$ref": "#/components/schemas/UsageRateItemOut"
+            },
+            "type": "array",
+            "title": "Rate Card"
+          },
+          "topup_packs": {
+            "items": {
+              "$ref": "#/components/schemas/TopUpPackOut"
+            },
+            "type": "array",
+            "title": "Topup Packs"
+          },
+          "realized_usage_retail_usd": {
+            "type": "number",
+            "title": "Realized Usage Retail Usd"
+          },
+          "realized_usage_cogs_usd": {
+            "type": "number",
+            "title": "Realized Usage Cogs Usd"
+          },
+          "realized_stripe_fees_usd": {
+            "type": "number",
+            "title": "Realized Stripe Fees Usd"
+          },
+          "realized_net_margin_pct": {
+            "type": "number",
+            "title": "Realized Net Margin Pct"
+          },
+          "recent_ledger": {
+            "items": {
+              "$ref": "#/components/schemas/UsageLedgerEntryOut"
+            },
+            "type": "array",
+            "title": "Recent Ledger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_name",
+          "base_plan_monthly_usd",
+          "recommended_annual_usd",
+          "stripe_billing_note",
+          "token_unit_price_usd",
+          "target_gross_margin_pct",
+          "remaining_tokens",
+          "remaining_value_usd",
+          "tokens_charged_only_for",
+          "included_free_features",
+          "rate_card",
+          "topup_packs",
+          "realized_usage_retail_usd",
+          "realized_usage_cogs_usd",
+          "realized_stripe_fees_usd",
+          "realized_net_margin_pct"
+        ],
+        "title": "BillingSummaryOut"
       },
       "Body_upload_asset_api_v1_assets_upload_post": {
         "properties": {
@@ -4409,6 +5083,205 @@
           "created_at"
         ],
         "title": "ThreadMessageOut"
+      },
+      "TokenTopUpRequest": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "enum": [
+              "starter_20",
+              "growth_50",
+              "agency_100"
+            ],
+            "title": "Pack Id",
+            "default": "growth_50"
+          }
+        },
+        "type": "object",
+        "title": "TokenTopUpRequest"
+      },
+      "TokenTopUpResponse": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "title": "Pack Id"
+          },
+          "tokens_added": {
+            "type": "integer",
+            "title": "Tokens Added"
+          },
+          "remaining_tokens": {
+            "type": "integer",
+            "title": "Remaining Tokens"
+          },
+          "ledger_entry": {
+            "$ref": "#/components/schemas/UsageLedgerEntryOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pack_id",
+          "tokens_added",
+          "remaining_tokens",
+          "ledger_entry"
+        ],
+        "title": "TokenTopUpResponse"
+      },
+      "TopUpPackOut": {
+        "properties": {
+          "pack_id": {
+            "type": "string",
+            "title": "Pack Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "price_usd": {
+            "type": "number",
+            "title": "Price Usd"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "est_stripe_fee_usd": {
+            "type": "number",
+            "title": "Est Stripe Fee Usd"
+          },
+          "approx_scrapes": {
+            "type": "integer",
+            "title": "Approx Scrapes"
+          },
+          "approx_15s_videos": {
+            "type": "integer",
+            "title": "Approx 15S Videos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pack_id",
+          "label",
+          "price_usd",
+          "tokens",
+          "est_stripe_fee_usd",
+          "approx_scrapes",
+          "approx_15s_videos"
+        ],
+        "title": "TopUpPackOut"
+      },
+      "UsageLedgerEntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "action_type": {
+            "type": "string",
+            "title": "Action Type"
+          },
+          "action_label": {
+            "type": "string",
+            "title": "Action Label"
+          },
+          "tokens_delta": {
+            "type": "integer",
+            "title": "Tokens Delta"
+          },
+          "retail_usd": {
+            "type": "number",
+            "title": "Retail Usd"
+          },
+          "estimated_cogs_usd": {
+            "type": "number",
+            "title": "Estimated Cogs Usd"
+          },
+          "stripe_fee_usd": {
+            "type": "number",
+            "title": "Stripe Fee Usd"
+          },
+          "net_margin_pct": {
+            "type": "number",
+            "title": "Net Margin Pct"
+          },
+          "reference_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "action_type",
+          "action_label",
+          "tokens_delta",
+          "retail_usd",
+          "estimated_cogs_usd",
+          "stripe_fee_usd",
+          "net_margin_pct",
+          "created_at"
+        ],
+        "title": "UsageLedgerEntryOut"
+      },
+      "UsageRateItemOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "retail_usd": {
+            "type": "number",
+            "title": "Retail Usd"
+          },
+          "estimated_cogs_usd": {
+            "type": "number",
+            "title": "Estimated Cogs Usd"
+          },
+          "net_margin_pct": {
+            "type": "number",
+            "title": "Net Margin Pct"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "category",
+          "label",
+          "tokens",
+          "retail_usd",
+          "estimated_cogs_usd",
+          "net_margin_pct",
+          "description"
+        ],
+        "title": "UsageRateItemOut"
       },
       "ValidationError": {
         "properties": {

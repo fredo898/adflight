@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import hashlib
 from sqlalchemy.orm import Session
 
 from app.models import (
+    AmazonAccountConnection,
     BrandAsset,
     CreativeThread,
     CreativeVariant,
@@ -14,6 +16,7 @@ from app.models import (
     SplitTest,
     SplitTestComment,
     ThreadMessage,
+    UsageLedgerEntry,
     WorkspaceState,
 )
 
@@ -30,8 +33,75 @@ def seed_database(db: Session) -> None:
                 id=1,
                 workspace_name="Everleaf x Northstar Agency",
                 ai_credits=2450,
-                plan_name="Agency Growth",
+                plan_name="$1/mo Access + Usage",
+                base_plan_monthly_usd=1.00,
             )
+        )
+        db.commit()
+
+    if db.query(AmazonAccountConnection).count() == 0:
+        db.add(
+            AmazonAccountConnection(
+                id="conn-everleaf-na",
+                provider="datadoe",
+                brand_name="Everleaf Outdoor Gear",
+                account_id="dd_acct_everleaf_us",
+                profile_id="183467034",
+                brand_entity_id="ENTITYEVR1PACK",
+                region="NA",
+                marketplace="US",
+                approval_token="dd_apv_everleaf_branded_01",
+                scopes=["advertising::campaign_management"],
+                status="connected",
+                expires_at=datetime.now(timezone.utc) + timedelta(days=365),
+            )
+        )
+        db.commit()
+
+    if db.query(UsageLedgerEntry).count() == 0:
+        db.add_all(
+            [
+                UsageLedgerEntry(
+                    action_type="topup",
+                    action_label="Starter Usage Pack ($20 • 200 tokens)",
+                    tokens_delta=200,
+                    retail_usd=20.00,
+                    estimated_cogs_usd=0.0,
+                    stripe_fee_usd=0.88,
+                    net_margin_pct=95.6,
+                    reference_id="starter_20",
+                ),
+                UsageLedgerEntry(
+                    action_type="scraping",
+                    action_label="Ad Scrape: 'cast cover for shower' (US)",
+                    tokens_delta=-10,
+                    retail_usd=1.00,
+                    estimated_cogs_usd=0.15,
+                    stripe_fee_usd=0.035,
+                    net_margin_pct=81.5,
+                    reference_id="live_cast_sbv_001",
+                ),
+                UsageLedgerEntry(
+                    action_type="video_asset",
+                    action_label="Video Asset Production: Sponsored Brands Video (Everleaf)",
+                    tokens_delta=-50,
+                    retail_usd=5.00,
+                    estimated_cogs_usd=0.80,
+                    stripe_fee_usd=0.175,
+                    net_margin_pct=80.5,
+                    reference_id="seed-everleaf-sbv",
+                ),
+                UsageLedgerEntry(
+                    action_type="included_free",
+                    action_label="Included in $1/mo: Static Banner, Talk-to-Ad, Review Links & Amazon Push",
+                    tokens_delta=0,
+                    retail_usd=0.00,
+                    estimated_cogs_usd=0.00,
+                    stripe_fee_usd=0.00,
+                    net_margin_pct=100.0,
+                    reference_id="creative-var-b",
+                ),
+            ]
         )
         db.commit()
 

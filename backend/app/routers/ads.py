@@ -24,6 +24,7 @@ from app.services.ad_analysis_service import (
     analyze_scraped_ad_with_video_ai,
 )
 from app.services.apify_service import ingest_raw_items, run_apify_scrape, run_live_video_pull
+from app.services.billing_service import charge_usage_tokens
 
 router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
 
@@ -187,12 +188,17 @@ async def chat_with_sponsored_ad(
 @router.post(
     "/scrape",
     response_model=ApifyIngestResult,
-    summary="Pull and clean live Amazon Sponsored Ads for a search keyword",
+    summary="Pull and clean live Amazon Sponsored Ads for a search keyword (10 usage tokens / $1.00 — 80%+ margin)",
 )
 async def trigger_apify_scrape(
     payload: ApifyScrapeRequest,
     db: Session = Depends(get_db),
 ) -> ApifyIngestResult:
+    tokens_spent, remaining_tokens, _ = charge_usage_tokens(
+        db=db,
+        rate_key="scrape_keyword",
+        action_label=f"Ad Scrape: '{payload.search_keyword}' ({payload.marketplace})",
+    )
     run_id, mode, received, inserted, skipped = await run_apify_scrape(
         db=db,
         search_keyword=payload.search_keyword,
@@ -206,6 +212,8 @@ async def trigger_apify_scrape(
         received_count=received,
         cleaned_inserted_count=len(inserted),
         duplicates_skipped=skipped,
+        tokens_spent=tokens_spent,
+        remaining_tokens=remaining_tokens,
         ads=[ScrapedAdOut.model_validate(a) for a in inserted],
     )
 
@@ -213,7 +221,7 @@ async def trigger_apify_scrape(
 @router.post(
     "/pull-videos",
     response_model=ApifyIngestResult,
-    summary="Pull actual playable Amazon MP4 product videos for target ASINs",
+    summary="Pull actual playable Amazon MP4 product videos for target ASINs (15 usage tokens / $1.50 — 80%+ margin)",
 )
 async def pull_live_amazon_videos(
     payload: VideoPullRequest,
@@ -223,6 +231,11 @@ async def pull_live_amazon_videos(
     if not asins:
         rows = db.query(ScrapedAd.asin).filter(ScrapedAd.asin.isnot(None)).distinct().limit(3).all()
         asins = [r[0] for r in rows if r[0]]
+    tokens_spent, remaining_tokens, _ = charge_usage_tokens(
+        db=db,
+        rate_key="scrape_video_pull",
+        action_label=f"Video Scrape: {', '.join(asins[:3])} ({payload.marketplace})",
+    )
     run_id, mode, received, inserted, skipped = await run_live_video_pull(
         db=db,
         asins=asins,
@@ -236,6 +249,8 @@ async def pull_live_amazon_videos(
         received_count=received,
         cleaned_inserted_count=len(inserted),
         duplicates_skipped=skipped,
+        tokens_spent=tokens_spent,
+        remaining_tokens=remaining_tokens,
         ads=[ScrapedAdOut.model_validate(a) for a in inserted],
     )
 

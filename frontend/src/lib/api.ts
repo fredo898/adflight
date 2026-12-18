@@ -2,8 +2,11 @@ import type {
   AdAnalysis,
   AdChatResponse,
   AdSearchIngestResult,
+  AmazonAccountConnection,
+  AmazonConnectStartResponse,
   AmazonConnectionStatus,
   AmazonPushLog,
+  BillingSummary,
   BrandAsset,
   CreativeThread,
   CreativeVariant,
@@ -17,6 +20,7 @@ import type {
   SplitTestUploadCreativeResponse,
   StrategistResponse,
   ThreadMessage,
+  UsageLedgerEntry,
   WorkspaceOverview,
 } from "./types";
 
@@ -240,8 +244,35 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  // Amazon Ads Publishing & MCP
+  // Amazon Ads 1-Button Onboarding, Publishing & MCP
   getAmazonStatus: () => request<AmazonConnectionStatus>("/api/v1/amazon/status"),
+  listAmazonAccounts: () => request<AmazonAccountConnection[]>("/api/v1/amazon/accounts"),
+  startAmazonConnect: (payload: {
+    brand_name: string;
+    region: "NA" | "EU" | "FE";
+    marketplace: "US" | "CA" | "UK" | "DE" | "JP";
+    provider?: "datadoe" | "direct";
+  }) =>
+    request<AmazonConnectStartResponse>("/api/v1/amazon/connect/start", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  completeAmazonConnect: (payload: {
+    brand_name: string;
+    region: "NA" | "EU" | "FE";
+    marketplace: "US" | "CA" | "UK" | "DE" | "JP";
+    approval_token: string;
+    state?: string;
+    provider?: "datadoe" | "direct";
+  }) =>
+    request<AmazonAccountConnection>("/api/v1/amazon/connect/complete", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  disconnectAmazonAccount: (connectionId: string) =>
+    request<{ status: string; id: string }>(`/api/v1/amazon/accounts/${connectionId}`, {
+      method: "DELETE",
+    }),
   listAmazonLogs: () => request<AmazonPushLog[]>("/api/v1/amazon/logs"),
   publishToAmazon: (payload: {
     creative_id: string;
@@ -254,6 +285,20 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  // $1/mo Base Plan & 80%-Margin Usage Billing
+  getBillingSummary: () => request<BillingSummary>("/api/v1/billing/summary"),
+  topUpTokens: (pack_id: "starter_20" | "growth_50" | "agency_100") =>
+    request<{
+      pack_id: string;
+      tokens_added: number;
+      remaining_tokens: number;
+      ledger_entry: UsageLedgerEntry;
+    }>("/api/v1/billing/topup", {
+      method: "POST",
+      body: JSON.stringify({ pack_id }),
+    }),
+
   listMcpTools: () =>
     request<{ server: string; endpoint: string; tools: McpToolInfo[] }>("/mcp/tools"),
 };

@@ -83,7 +83,9 @@ export function AiStudioPanel({
         num_variants: 2,
       });
       setFeedback(
-        `Generated ${res.variants.length} creatives (${res.credits_spent} credits). Share approval links or approve in-app before pushing to Amazon Ads.`
+        res.credits_spent > 0
+          ? `Produced ${res.variants.length} video creative(s) (${res.credits_spent} usage tokens • 80%+ margin). Share approval links or approve before pushing to Amazon Ads.`
+          : `Generated ${res.variants.length} static creative(s) (0 tokens — included in $1/mo access). Share approval links or approve before pushing to Amazon Ads.`
       );
       await onRefresh();
     } catch (err) {
@@ -259,10 +261,16 @@ export function AiStudioPanel({
 
           <div className="pt-2 border-t border-[#E6EBE4] space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#4B5B53]">AI Credit Cost</span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0A5C36] text-white font-bold text-[11px]">
-                <Sparkles className="w-3 h-3" /> 25 Credits
-              </span>
+              <span className="font-semibold text-[#4B5B53]">Usage Token Cost</span>
+              {adType.toLowerCase().includes("video") ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0A5C36] text-white font-bold text-[11px]">
+                  <Sparkles className="w-3 h-3" /> 50 Tokens ($5.00 · Video Asset)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-[11px]">
+                  0 Tokens · Included in $1/mo
+                </span>
+              )}
             </div>
             <button
               onClick={handleGenerate}

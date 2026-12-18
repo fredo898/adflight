@@ -120,6 +120,8 @@ class ApifyIngestResult(BaseModel):
     received_count: int
     cleaned_inserted_count: int
     duplicates_skipped: int
+    tokens_spent: int = 0
+    remaining_tokens: int | None = None
     ads: list[ScrapedAdOut]
 
 
@@ -591,10 +593,132 @@ class AmazonPushLogOut(BaseModel):
 
 class AmazonConnectionStatusOut(BaseModel):
     mode: str
+    provider: str = "datadoe"
     connected: bool
     account_id: str
     capabilities: list[str]
     total_pushes: int
+    connected_accounts_count: int = 0
+    supports_one_click_connect: bool = True
+
+
+class AmazonConnectStartRequest(BaseModel):
+    brand_name: str = Field(default="Everleaf Outdoor Gear", min_length=2)
+    region: Literal["NA", "EU", "FE"] = "NA"
+    marketplace: Literal["US", "CA", "UK", "DE", "JP"] = "US"
+    provider: Literal["datadoe", "direct"] | None = Field(
+        default=None,
+        description="Defaults to configured AMAZON_ADS_PROVIDER (datadoe branded approval token or direct LwA).",
+    )
+
+
+class AmazonConnectStartResponse(BaseModel):
+    provider: Literal["datadoe", "direct"]
+    region: str
+    marketplace: str
+    state: str
+    approval_token: str
+    authorization_url: str
+    scopes: list[str]
+    instructions: str
+
+
+class AmazonConnectCompleteRequest(BaseModel):
+    brand_name: str = Field(default="Everleaf Outdoor Gear", min_length=2)
+    region: Literal["NA", "EU", "FE"] = "NA"
+    marketplace: Literal["US", "CA", "UK", "DE", "JP"] = "US"
+    approval_token: str = Field(..., min_length=6)
+    state: str | None = None
+    provider: Literal["datadoe", "direct"] | None = None
+    account_id: str | None = None
+    profile_id: str | None = None
+    brand_entity_id: str | None = None
+
+
+class AmazonAccountConnectionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    provider: str
+    brand_name: str
+    account_id: str
+    profile_id: str
+    brand_entity_id: str | None = None
+    region: str
+    marketplace: str
+    approval_token: str
+    scopes: list[str]
+    status: str
+    connected_at: datetime
+    expires_at: datetime | None = None
+
+
+# ---------- $1/mo Access + 80%-Margin Token Metering ----------
+class UsageRateItemOut(BaseModel):
+    key: str
+    category: str
+    label: str
+    tokens: int
+    retail_usd: float
+    estimated_cogs_usd: float
+    net_margin_pct: float
+    description: str
+
+
+class TopUpPackOut(BaseModel):
+    pack_id: str
+    label: str
+    price_usd: float
+    tokens: int
+    est_stripe_fee_usd: float
+    approx_scrapes: int
+    approx_15s_videos: int
+
+
+class UsageLedgerEntryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    action_type: str
+    action_label: str
+    tokens_delta: int
+    retail_usd: float
+    estimated_cogs_usd: float
+    stripe_fee_usd: float
+    net_margin_pct: float
+    reference_id: str | None = None
+    created_at: datetime
+
+
+class BillingSummaryOut(BaseModel):
+    plan_name: str
+    base_plan_monthly_usd: float
+    recommended_annual_usd: float
+    stripe_billing_note: str
+    token_unit_price_usd: float
+    target_gross_margin_pct: float
+    remaining_tokens: int
+    remaining_value_usd: float
+    tokens_charged_only_for: list[str]
+    included_free_features: list[str]
+    rate_card: list[UsageRateItemOut]
+    topup_packs: list[TopUpPackOut]
+    realized_usage_retail_usd: float
+    realized_usage_cogs_usd: float
+    realized_stripe_fees_usd: float
+    realized_net_margin_pct: float
+    recent_ledger: list[UsageLedgerEntryOut] = Field(default_factory=list)
+
+
+class TokenTopUpRequest(BaseModel):
+    pack_id: Literal["starter_20", "growth_50", "agency_100"] = "growth_50"
+
+
+class TokenTopUpResponse(BaseModel):
+    pack_id: str
+    tokens_added: int
+    remaining_tokens: int
+    ledger_entry: UsageLedgerEntryOut
 
 
 # Backwards-compatible aliases

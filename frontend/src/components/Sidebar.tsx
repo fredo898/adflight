@@ -6,6 +6,7 @@ import {
   BookOpen,
   CheckSquare,
   Code2,
+  CreditCard,
   FolderKanban,
   LayoutGrid,
   Sparkles,
@@ -32,6 +33,7 @@ const NAV_ITEMS: {
   { id: "studio", label: "3. AI Studio", badgeKey: "creatives", icon: Sparkles },
   { id: "discussions", label: "Approvals & Links", badgeKey: "creatives", icon: CheckSquare },
   { id: "split-tests", label: "4. Keywords & Tests", badgeKey: "keywords", icon: BarChart3 },
+  { id: "billing", label: "$1/mo & Connect", badgeKey: "connected_accounts", icon: CreditCard },
   { id: "api", label: "Open API & MCP", icon: Code2 },
 ];
 
@@ -89,15 +91,15 @@ export function Sidebar({ activeTab, onSelectTab, workspace }: SidebarProps) {
         </nav>
       </div>
 
-      {/* AI Credit Balance Card */}
+      {/* Usage Token Balance Card ($1/mo Base + Scraping & Video Tokens Only) */}
       <div className="p-4">
         <div className="bg-[#F8F6F0] text-[#1C2421] rounded-xl p-4 shadow-md border border-[#D9DFD7]">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-[#063B23]">
-              AI Credit Balance
+              Usage Tokens
             </span>
             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#0A5C36]/10 text-[#0A5C36]">
-              {workspace?.active_ai_provider?.toUpperCase() || "MOCK"}
+              $1/mo Base
             </span>
           </div>
           <div className="flex items-center gap-3 mt-3">
@@ -108,20 +110,22 @@ export function Sidebar({ activeTab, onSelectTab, workspace }: SidebarProps) {
               <div className="text-2xl font-bold leading-none text-[#1C2421]">
                 {(workspace?.ai_credits ?? 2450).toLocaleString()}
               </div>
-              <div className="text-xs text-[#4C5C54] mt-0.5">Credits remaining</div>
+              <div className="text-[11px] text-[#4C5C54] mt-0.5">
+                Scraping &amp; Video only
+              </div>
             </div>
           </div>
           <button
-            onClick={() => onSelectTab("api")}
+            onClick={() => onSelectTab("billing")}
             className="mt-3.5 w-full py-2 px-3 rounded-lg border border-[#0A5C36]/30 bg-white hover:bg-[#0A5C36] hover:text-white text-[#063B23] text-xs font-semibold transition-colors cursor-pointer"
           >
-            Connect MCP &amp; Amazon Ads
+            Connect Amazon Ads &amp; Top Up
           </button>
         </div>
 
         <div className="mt-3 px-1 flex items-center justify-between text-[11px] text-[#A8D5BA]/80">
-          <span>Amazon Ads: {workspace?.amazon_connection_mode || "sandbox"}</span>
-          <span>MCP Ready</span>
+          <span>Ads: {workspace?.counts?.connected_accounts ?? 1} connected</span>
+          <span>MCP + MP4 Ready</span>
         </div>
       </div>
     </aside>

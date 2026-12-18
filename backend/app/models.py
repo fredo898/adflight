@@ -27,15 +27,55 @@ def _now() -> datetime:
 
 
 class WorkspaceState(Base):
-    """Tracks AI credits, workspace name, and active integrations."""
+    """Tracks usage token balance ($1/mo base plan), workspace name, and active integrations."""
 
     __tablename__ = "workspace_state"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
     workspace_name: Mapped[str] = mapped_column(String(120), default="Everleaf Studio")
     ai_credits: Mapped[int] = mapped_column(Integer, default=2450)
-    plan_name: Mapped[str] = mapped_column(String(64), default="Agency Growth")
+    plan_name: Mapped[str] = mapped_column(String(64), default="$1/mo Access + Usage")
+    base_plan_monthly_usd: Mapped[float] = mapped_column(Float, default=1.00)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
+class UsageLedgerEntry(Base):
+    """Transparent usage ledger enforcing 80% net gross margin on Scraping & Video Assets only."""
+
+    __tablename__ = "usage_ledger"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    action_type: Mapped[str] = mapped_column(
+        String(48), index=True
+    )  # scraping | video_asset | topup | included_free
+    action_label: Mapped[str] = mapped_column(String(180))
+    tokens_delta: Mapped[int] = mapped_column(Integer)  # negative for spend, positive for topup, 0 for included
+    retail_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    estimated_cogs_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    stripe_fee_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    net_margin_pct: Mapped[float] = mapped_column(Float, default=80.0)
+    reference_id: Mapped[str | None] = mapped_column(String(120))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class AmazonAccountConnection(Base):
+    """Connected Amazon Ads advertiser/agency account onboarded via 1-button DataDoe or LwA flow."""
+
+    __tablename__ = "amazon_account_connections"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    provider: Mapped[str] = mapped_column(String(32), default="datadoe")  # datadoe | direct
+    brand_name: Mapped[str] = mapped_column(String(140))
+    account_id: Mapped[str] = mapped_column(String(120), index=True)
+    profile_id: Mapped[str] = mapped_column(String(80))
+    brand_entity_id: Mapped[str | None] = mapped_column(String(80))
+    region: Mapped[str] = mapped_column(String(8), default="NA")  # NA | EU | FE
+    marketplace: Mapped[str] = mapped_column(String(16), default="US")
+    approval_token: Mapped[str] = mapped_column(String(160))
+    scopes: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(32), default="connected")  # pending | connected | expiring_soon | revoked
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ScrapedAd(Base):

@@ -28,7 +28,7 @@ def test_full_creative_pipeline():
         assert overview["counts"]["ads"] >= 4
         assert overview["counts"]["assets"] >= 4
 
-        # 2. Apify scrape + deduplication check
+        # 2. Apify scrape + deduplication check (metered: 10 tokens per scrape)
         scrape = client.post(
             "/api/v1/ads/scrape",
             json={"search_keyword": "camp lantern", "marketplace": "US", "max_items": 3},
@@ -37,13 +37,16 @@ def test_full_creative_pipeline():
         scrape_data = scrape.json()
         assert scrape_data["cleaned_inserted_count"] == 3
         assert scrape_data["duplicates_skipped"] == 0
+        assert scrape_data["tokens_spent"] == 10
+        assert scrape_data["remaining_tokens"] == 2440
 
-        # Re-scraping same keyword skips duplicates cleanly
+        # Re-scraping same keyword skips duplicates cleanly (10 tokens)
         scrape_again = client.post(
             "/api/v1/ads/scrape",
             json={"search_keyword": "camp lantern", "marketplace": "US", "max_items": 3},
         )
         assert scrape_again.json()["duplicates_skipped"] == 3
+        assert scrape_again.json()["remaining_tokens"] == 2430
 
         # 3. Direct Apify raw webhook ingestion & HTML stripping
         ingest = client.post(
@@ -97,7 +100,7 @@ def test_full_creative_pipeline():
         assert upload.status_code == 200
         asset_id = upload.json()["id"]
 
-        # 5. AI Studio generation
+        # 5. AI Studio generation: static Sponsored Brand = 0 tokens (included in $1/mo)
         gen = client.post(
             "/api/v1/studio/generate",
             json={
@@ -110,9 +113,63 @@ def test_full_creative_pipeline():
         )
         assert gen.status_code == 200
         gen_data = gen.json()
-        assert gen_data["remaining_credits"] == 2425
+        assert gen_data["credits_spent"] == 0
+        assert gen_data["remaining_credits"] == 2430
         assert len(gen_data["variants"]) == 2
         creative_id = gen_data["variants"][0]["id"]
+
+        # 5b. AI Studio Video Asset Production = 50 tokens ($5.00, 80%+ margin)
+        gen_vid = client.post(
+            "/api/v1/studio/generate",
+            json={
+                "prompt": "Produce a 15s silent-first Sponsored Brands Video showing waterproof backpack shell.",
+                "brand_name": "Everleaf Outdoor Gear",
+                "ad_type": "Sponsored Brands Video",
+                "asset_ids": [asset_id],
+                "num_variants": 1,
+            },
+        )
+        assert gen_vid.status_code == 200
+        assert gen_vid.json()["credits_spent"] == 50
+        assert gen_vid.json()["remaining_credits"] == 2380
+
+        # 5c. $1/mo Billing Summary (80%+ margin) & Prepaid Token Top-Up
+        bill = client.get("/api/v1/billing/summary")
+        assert bill.status_code == 200
+        b_data = bill.json()
+        assert b_data["base_plan_monthly_usd"] == 1.0
+        assert b_data["tokens_charged_only_for"] == ["scraping", "video_asset"]
+        assert b_data["realized_net_margin_pct"] >= 80.0
+
+        topup = client.post("/api/v1/billing/topup", json={"pack_id": "growth_50"})
+        assert topup.status_code == 200
+        assert topup.json()["tokens_added"] == 500
+        assert topup.json()["remaining_tokens"] == 2880
+
+        # 5d. 1-Button Amazon Ads Onboarding (DataDoe Branded Approval Token + Direct LwA)
+        start_conn = client.post(
+            "/api/v1/amazon/connect/start",
+            json={"brand_name": "Rivit Test Brand", "region": "NA", "marketplace": "US", "provider": "datadoe"},
+        )
+        assert start_conn.status_code == 200
+        s_data = start_conn.json()
+        assert s_data["provider"] == "datadoe"
+        assert "approval_token=" in s_data["authorization_url"]
+
+        comp_conn = client.post(
+            "/api/v1/amazon/connect/complete",
+            json={
+                "brand_name": "Rivit Test Brand",
+                "region": "NA",
+                "marketplace": "US",
+                "approval_token": s_data["approval_token"],
+                "state": s_data["state"],
+                "provider": "datadoe",
+            },
+        )
+        assert comp_conn.status_code == 200
+        assert comp_conn.json()["status"] == "connected"
+        assert len(client.get("/api/v1/amazon/accounts").json()) >= 2
 
         # 6. Public Shareable Review Link (Approve / Not Approved)
         share_token = gen_data["variants"][0]["share_token"]
@@ -179,6 +236,18 @@ def test_full_creative_pipeline():
         )
         assert mcp_call.status_code == 200
         assert "School" in mcp_call.json()["result"]["content"][0]["text"]
+
+        mcp_videos = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "list_scraped_video_mp4s", "arguments": {"only_playable_mp4": True}},
+            },
+        )
+        assert mcp_videos.status_code == 200
+        assert "productVideoOptimized.mp4" in mcp_videos.json()["result"]["content"][0]["text"]
 
         # 7b. Amazon Creative Guidelines & Pre-Moderation Compliance Gate
         guidelines = client.get("/api/v1/studio/amazon-guidelines")
