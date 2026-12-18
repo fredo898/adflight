@@ -318,6 +318,72 @@
         }
       }
     },
+    "/api/v1/studio/amazon-guidelines": {
+      "get": {
+        "tags": [
+          "AI Studio"
+        ],
+        "summary": "Inspect official Amazon Ads specs for SB, SD, SBV & SP Multi-Video",
+        "operationId": "get_amazon_guidelines_api_v1_studio_amazon_guidelines_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "object"
+                  },
+                  "type": "object",
+                  "title": "Response Get Amazon Guidelines Api V1 Studio Amazon Guidelines Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/studio/compliance-check": {
+      "post": {
+        "tags": [
+          "AI Studio"
+        ],
+        "summary": "Pre-validate ad copy, framing, naming & disclosure against Amazon moderation rules",
+        "operationId": "check_creative_compliance_api_v1_studio_compliance_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ComplianceCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceCheckResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/studio/creatives": {
       "get": {
         "tags": [
@@ -1214,6 +1280,174 @@
         ],
         "title": "BrandAssetOut"
       },
+      "ComplianceCheckRequest": {
+        "properties": {
+          "ad_type": {
+            "type": "string",
+            "enum": [
+              "Sponsored Brand",
+              "Sponsored Display",
+              "Sponsored Products",
+              "Sponsored Brands Video",
+              "Sponsored Products Video"
+            ],
+            "title": "Ad Type",
+            "default": "Sponsored Brand"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline",
+            "examples": [
+              "Built for the Wild. Made for You."
+            ]
+          },
+          "body_copy": {
+            "type": "string",
+            "title": "Body Copy",
+            "default": ""
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "US",
+              "UK",
+              "DE",
+              "CA",
+              "JP"
+            ],
+            "title": "Marketplace",
+            "default": "US"
+          },
+          "asin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asin",
+            "default": "B0EVR1PACK"
+          },
+          "feature_focus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Focus",
+            "description": "Single product feature isolated for Sponsored Products Video (1-5 feature videos per ASIN).",
+            "examples": [
+              "Waterproof Recycled Shell Test"
+            ]
+          },
+          "contains_embedded_text_on_image": {
+            "type": "boolean",
+            "title": "Contains Embedded Text On Image",
+            "default": false
+          },
+          "contains_synthetic_human": {
+            "type": "boolean",
+            "title": "Contains Synthetic Human",
+            "default": false
+          },
+          "product_frame_coverage_pct": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Frame Coverage Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline"
+        ],
+        "title": "ComplianceCheckRequest"
+      },
+      "ComplianceCheckResult": {
+        "properties": {
+          "ad_type": {
+            "type": "string",
+            "title": "Ad Type"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "readiness_score": {
+            "type": "integer",
+            "title": "Readiness Score"
+          },
+          "headline_char_count": {
+            "type": "integer",
+            "title": "Headline Char Count"
+          },
+          "headline_char_limit": {
+            "type": "integer",
+            "title": "Headline Char Limit"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "pre_flight_checklist": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pre Flight Checklist"
+          },
+          "canonical_sp_video_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Sp Video Filename"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_type",
+          "marketplace",
+          "passed",
+          "readiness_score",
+          "headline_char_count",
+          "headline_char_limit",
+          "errors",
+          "warnings",
+          "pre_flight_checklist"
+        ],
+        "title": "ComplianceCheckResult"
+      },
       "CreativeGenerateRequest": {
         "properties": {
           "prompt": {
@@ -1234,7 +1468,9 @@
             "enum": [
               "Sponsored Brand",
               "Sponsored Display",
-              "Sponsored Products"
+              "Sponsored Products",
+              "Sponsored Brands Video",
+              "Sponsored Products Video"
             ],
             "title": "Ad Type",
             "default": "Sponsored Brand"

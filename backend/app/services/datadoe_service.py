@@ -22,11 +22,14 @@ import httpx
 
 from app.config import get_settings
 from app.models import CreativeVariant, SplitTest
+from app.services.amazon_compliance import build_sp_video_filename, evaluate_creative_compliance
 
 DELEGATED_AMAZON_SCOPES = [
-    "advertising::creative_assets:write (via DataDoe)",
-    "advertising::campaign_reporting:read (via DataDoe)",
-    "advertising::sponsored_brands:creative_sync (via DataDoe)",
+    "advertising::creative_assets:write (Stage 1 Asset Library via DataDoe)",
+    "advertising::sponsored_brands:v4 (SB Product Collection & Brand Video via DataDoe)",
+    "advertising::sponsored_display:creatives (SD Image & Video via DataDoe)",
+    "advertising::sponsored_products:video (SP Multi-Video 1-5/ASIN via DataDoe)",
+    "advertising::campaign_reporting:read (Split-Test Telemetry & SP-API Profit via DataDoe)",
 ]
 
 
@@ -36,27 +39,119 @@ def build_datadoe_creative_payload(
     ad_group_id: str | None,
     marketplace: str,
 ) -> dict[str, Any]:
-    """Canonical payload contract sent to DataDoe for Amazon Ads creative upload."""
+    """Canonical two-stage Amazon Ads v4 payload sent to DataDoe.
+
+    Stage 1 registers raw media in Amazon's Creative Asset Library to obtain a
+    versioned `amzn1.assetlibrary.asset1.*` token.
+    Stage 2 attaches that token to the format-specific Amazon Ads endpoint
+    (`/sb/v4/ads`, `/sb/v4/ads/brandVideo`, `/sd/creatives`, or `sp/video`).
+    """
     settings = get_settings()
+    token_stub = f"amzn1.assetlibrary.asset1.{creative.id.replace('-', '')[:18]}:version_v1"
+    compliance = evaluate_creative_compliance(
+        ad_type=creative.ad_type,
+        headline=creative.headline,
+        body_copy=creative.body_copy,
+        marketplace=marketplace,
+        feature_focus=creative.headline if creative.ad_type == "Sponsored Products Video" else None,
+    )
+
+    if creative.ad_type == "Sponsored Display":
+        stage2 = {
+            "amazonEndpoint": "POST /sd/creatives",
+            "body": {
+                "adGroupId": ad_group_id or "dd_adg_sd_default",
+                "creativeType": "IMAGE",
+                "properties": {
+                    "headline": creative.headline[:50],
+                    "customImage": {"assetId": token_stub},
+                },
+            },
+        }
+    elif creative.ad_type == "Sponsored Brands Video":
+        stage2 = {
+            "amazonEndpoint": "POST /sb/v4/ads/brandVideo",
+            "headers": {"Content-Type": "application/vnd.sbadresource.v4+json"},
+            "body": {
+                "ads": [
+                    {
+                        "name": f"{creative.brand_name} — {creative.variant_label}",
+                        "state": "ENABLED",
+                        "adGroupId": ad_group_id or "dd_adg_sbv_default",
+                        "creative": {
+                            "brandName": creative.brand_name,
+                            "headline": creative.headline[:50],
+                            "videoAssetIds": [token_stub],
+                        },
+                    }
+                ]
+            },
+        }
+    elif creative.ad_type == "Sponsored Products Video":
+        stage2 = {
+            "amazonEndpoint": "POST /sp/video",
+            "body": {
+                "adGroupId": ad_group_id or "dd_adg_sp_video",
+                "videoFeatureSlots": [
+                    {
+                        "featureFocus": creative.headline,
+                        "canonicalFilename": build_sp_video_filename("B0EVR1PACK", creative.headline),
+                        "videoAssetId": token_stub,
+                        "audioStrippedSilentFirst": True,
+                        "minProductFrameCoveragePct": 50,
+                    }
+                ],
+            },
+        }
+    else:
+        stage2 = {
+            "amazonEndpoint": "POST /sb/v4/ads",
+            "headers": {"Content-Type": "application/vnd.sbadresource.v4+json"},
+            "body": {
+                "ads": [
+                    {
+                        "name": f"{creative.brand_name} — {creative.variant_label}",
+                        "state": "ENABLED",
+                        "adGroupId": ad_group_id or "dd_adg_brand_hero",
+                        "creative": {
+                            "brandName": creative.brand_name,
+                            "headline": creative.headline[:50],
+                            "customImages": [
+                                {
+                                    "assetId": token_stub,
+                                    "crop": {"top": 0, "left": 0, "width": 1200, "height": 628},
+                                }
+                            ],
+                        },
+                    }
+                ]
+            },
+        }
+
     return {
         "accountId": settings.datadoe_account_id or "dd_acct_everleaf_demo",
         "marketplace": marketplace,
         "campaignId": campaign_id,
         "adGroupId": ad_group_id,
         "adFormat": creative.ad_type,
-        "creative": {
-            "externalId": creative.id,
-            "brandName": creative.brand_name,
-            "headline": creative.headline,
-            "bodyCopy": creative.body_copy,
-            "ctaText": creative.cta_text,
-            "assetUrl": creative.image_url,
-            "approvalStatus": creative.approval_status,
+        "stage1_assetLibraryRegistration": {
+            "amazonEndpoints": ["POST /assets/upload", "POST /assets/register"],
+            "datadoeAction": "AMAZON_ADS_ASSETS_ADD",
+            "sourceAssetUrl": creative.image_url,
+            "expectedAssetToken": token_stub,
+        },
+        "stage2_amazonAdsMutation": stage2,
+        "preModerationCheck": {
+            "passed": compliance["passed"],
+            "readinessScore": compliance["readiness_score"],
+            "errors": compliance["errors"],
         },
         "metadata": {
             "source": "adflight-open-api",
+            "creativeId": creative.id,
             "aiProvider": creative.provider,
             "aiModel": creative.model_name,
+            "approvalStatus": creative.approval_status,
         },
     }
 

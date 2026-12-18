@@ -11,16 +11,50 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import BrandAsset, CreativeVariant, ScrapedAd, WorkspaceState
 from app.schemas import (
+    ComplianceCheckRequest,
+    ComplianceCheckResult,
     CreativeGenerateRequest,
     CreativeGenerateResponse,
     CreativeStatusUpdate,
     CreativeVariantOut,
 )
 from app.services.ai_providers import generate_ad_creatives
+from app.services.amazon_compliance import (
+    AMAZON_FORMAT_SPECS,
+    evaluate_creative_compliance,
+)
 
 router = APIRouter(prefix="/api/v1/studio", tags=["AI Studio"])
 
 CREDITS_PER_GENERATION = 25
+
+
+@router.get(
+    "/amazon-guidelines",
+    summary="Inspect official Amazon Ads specs for SB, SD, SBV & SP Multi-Video",
+)
+def get_amazon_guidelines() -> dict[str, dict]:
+    return AMAZON_FORMAT_SPECS
+
+
+@router.post(
+    "/compliance-check",
+    response_model=ComplianceCheckResult,
+    summary="Pre-validate ad copy, framing, naming & disclosure against Amazon moderation rules",
+)
+def check_creative_compliance(payload: ComplianceCheckRequest) -> ComplianceCheckResult:
+    result = evaluate_creative_compliance(
+        ad_type=payload.ad_type,
+        headline=payload.headline,
+        body_copy=payload.body_copy,
+        marketplace=payload.marketplace,
+        asin=payload.asin,
+        feature_focus=payload.feature_focus,
+        contains_embedded_text_on_image=payload.contains_embedded_text_on_image,
+        contains_synthetic_human=payload.contains_synthetic_human,
+        product_frame_coverage_pct=payload.product_frame_coverage_pct,
+    )
+    return ComplianceCheckResult(**result)
 
 
 @router.get("/creatives", response_model=list[CreativeVariantOut], summary="List AI-generated creatives")

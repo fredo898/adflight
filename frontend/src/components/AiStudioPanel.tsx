@@ -168,9 +168,11 @@ export function AiStudioPanel({
                     onChange={(e) => setAdType(e.target.value)}
                     className="w-full rounded-lg border border-[#CED7D0] bg-white px-2.5 py-1.5 text-xs"
                   >
-                    <option>Sponsored Brand</option>
-                    <option>Sponsored Display</option>
-                    <option>Sponsored Products</option>
+                    <option value="Sponsored Brand">Sponsored Brand</option>
+                    <option value="Sponsored Display">Sponsored Display</option>
+                    <option value="Sponsored Brands Video">Sponsored Brands Video</option>
+                    <option value="Sponsored Products Video">Sponsored Products Video (1 Feature/Video)</option>
+                    <option value="Sponsored Products">Sponsored Products</option>
                   </select>
                 </div>
               </div>

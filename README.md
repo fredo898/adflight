@@ -88,7 +88,9 @@ cd backend && python scripts/export_openapi.py
 | **Apify Pipeline** | `POST /api/v1/ads/scrape` | Trigger live or simulated Apify scrape + normalizer |
 | **Apify Webhook** | `POST /api/v1/ads/ingest-apify` | Ingest raw Apify JSON dataset payloads directly |
 | **Asset Library** | `POST /api/v1/assets/upload` | Multipart upload for product photos & video cutdowns |
-| **AI Studio** | `POST /api/v1/studio/generate` | Generate variants via `mock`, `gemini`, or `openai` |
+| **AI Studio** | `POST /api/v1/studio/generate` | Generate variants via `mock`, `gemini`, or `openai` (SB, SD, SBV & SP 1-Feature Video) |
+| **Amazon Policy** | `GET /api/v1/studio/amazon-guidelines` | Official Amazon Ads creative specs (SB, SD, SBV & SP Multi-Video) |
+| **Pre-Moderation** | `POST /api/v1/studio/compliance-check` | Validate headlines, claims, ≥50% video framing & `ASIN_` filenames before upload |
 | **Reviews** | `POST /api/v1/discussions` | Open a Brand & Agency creative review thread |
 | **Annotations** | `POST /api/v1/discussions/{id}/messages` | Post replies, pinned `(x, y)` annotations, or approvals |
 | **DataDoe Push** | `POST /api/v1/datadoe/publish` | Push approved creatives to Amazon Ads via DataDoe |
@@ -118,7 +120,11 @@ DATADOE_API_KEY=dd_live_xxx
 DATADOE_ACCOUNT_ID=dd_acct_xxx
 ```
 
-See [`docs/datadoe-integration.md`](docs/datadoe-integration.md) for the exact DataDoe payload contract and delegated Amazon Ads scopes.
+## Documentation & Guides
+
+- **[DataDoe Creative Push Integration Guide (`docs/datadoe-integration.md`)](docs/datadoe-integration.md)** — Two-stage Amazon Creative Asset Library (`POST /assets/upload` → `/assets/register`) + SB v4 / SD / SP Video payload contracts, DataDoe MCP/REST bridge, and approval guardrails.
+- **[Amazon Creative Best Practices & AI Logic (`docs/amazon-creative-best-practices-and-ai-logic.md`)](docs/amazon-creative-best-practices-and-ai-logic.md)** — Official specs for Sponsored Brands, Sponsored Display, Sponsored Brands Video, and the Sponsored Products Multi-Video (*one feature per video*) update, plus AdFlight's 5-stage AI creative construction architecture.
+- **[OpenAPI 3.1 Specification (`docs/openapi.json`)](docs/openapi.json)** — Full machine-readable API contract.
 
 ---
 

@@ -129,7 +129,7 @@ def test_full_creative_pipeline():
         )
         assert approve_msg.status_code == 200
 
-        # 7. Publish approved creative via DataDoe connector
+        # 7. Publish approved creative via DataDoe connector (two-stage v4 payload)
         publish = client.post(
             "/api/v1/datadoe/publish",
             json={
@@ -139,7 +139,41 @@ def test_full_creative_pipeline():
             },
         )
         assert publish.status_code == 200
-        assert publish.json()["status"] == "accepted_for_moderation"
+        pub_data = publish.json()
+        assert pub_data["status"] == "accepted_for_moderation"
+        assert "stage1_assetLibraryRegistration" in pub_data["request_payload"]
+        assert "stage2_amazonAdsMutation" in pub_data["request_payload"]
+
+        # 7b. Amazon Creative Guidelines & Pre-Moderation Compliance Gate
+        guidelines = client.get("/api/v1/studio/amazon-guidelines")
+        assert guidelines.status_code == 200
+        assert "Sponsored Products Video" in guidelines.json()
+
+        bad_check = client.post(
+            "/api/v1/studio/compliance-check",
+            json={
+                "ad_type": "Sponsored Display",
+                "headline": "BEST SELLER SALE ENDS TODAY!!",
+                "contains_embedded_text_on_image": True,
+            },
+        )
+        assert bad_check.status_code == 200
+        assert bad_check.json()["passed"] is False
+        assert len(bad_check.json()["errors"]) >= 3
+
+        sp_video_check = client.post(
+            "/api/v1/studio/compliance-check",
+            json={
+                "ad_type": "Sponsored Products Video",
+                "headline": "Waterproof Recycled Shell Pour Test",
+                "asin": "B0EVR1PACK",
+                "feature_focus": "Waterproof Shell",
+                "product_frame_coverage_pct": 62,
+            },
+        )
+        assert sp_video_check.status_code == 200
+        assert sp_video_check.json()["passed"] is True
+        assert sp_video_check.json()["canonical_sp_video_filename"] == "ASIN_B0EVR1PACK_Waterproof-Shell.mp4"
 
         # 8. Split test telemetry sync & AI Strategist Q&A
         tests = client.get("/api/v1/split-tests").json()

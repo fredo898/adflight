@@ -18,7 +18,13 @@ class WorkspaceOverview(BaseModel):
 
 
 # ---------- Ads Library & Apify Pipeline ----------
-AdType = Literal["Sponsored Brand", "Sponsored Display", "Sponsored Products"]
+AdType = Literal[
+    "Sponsored Brand",
+    "Sponsored Display",
+    "Sponsored Products",
+    "Sponsored Brands Video",
+    "Sponsored Products Video",
+]
 
 
 class ScrapedAdOut(BaseModel):
@@ -164,6 +170,35 @@ class CreativeGenerateResponse(BaseModel):
 
 class CreativeStatusUpdate(BaseModel):
     approval_status: Literal["draft", "in_review", "changes_requested", "approved", "published"]
+
+
+class ComplianceCheckRequest(BaseModel):
+    ad_type: AdType = Field(default="Sponsored Brand")
+    headline: str = Field(..., examples=["Built for the Wild. Made for You."])
+    body_copy: str = Field(default="")
+    marketplace: Literal["US", "UK", "DE", "CA", "JP"] = "US"
+    asin: str | None = Field(default="B0EVR1PACK")
+    feature_focus: str | None = Field(
+        default=None,
+        examples=["Waterproof Recycled Shell Test"],
+        description="Single product feature isolated for Sponsored Products Video (1-5 feature videos per ASIN).",
+    )
+    contains_embedded_text_on_image: bool = False
+    contains_synthetic_human: bool = False
+    product_frame_coverage_pct: int | None = Field(default=None, ge=0, le=100)
+
+
+class ComplianceCheckResult(BaseModel):
+    ad_type: str
+    marketplace: str
+    passed: bool
+    readiness_score: int
+    headline_char_count: int
+    headline_char_limit: int
+    errors: list[str]
+    warnings: list[str]
+    pre_flight_checklist: list[str]
+    canonical_sp_video_filename: str | None = None
 
 
 # ---------- Brand & Agency Creative Discussions ----------

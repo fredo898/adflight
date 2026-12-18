@@ -15,6 +15,7 @@ import httpx
 
 from app.config import get_settings
 from app.models import BrandAsset, ScrapedAd, SplitTest
+from app.services.amazon_compliance import build_format_system_prompt, build_sp_video_filename
 
 DEMO_CREATIVE_IMAGES = [
     "/demo/everleaf-backpack.jpg",
@@ -62,7 +63,47 @@ def _build_mock_variants(
     is_desk = any(w in prompt_lower for w in ("desk", "office", "workspace", "ergonomic"))
     is_bottle = any(w in prompt_lower for w in ("bottle", "hydration", "fuel", "drink", "energy"))
 
-    if is_desk:
+    if ad_type == "Sponsored Products Video":
+        angles = [
+            (
+                "Feature 1: Waterproof Shell Pour Test",
+                "Silent 10s clip (product >=60% frame): water beads off recycled shell in heavy rain. File: "
+                + build_sp_video_filename("B0EVR1PACK", "Waterproof-Shell-Test"),
+                "Watch Feature",
+            ),
+            (
+                "Feature 2: One-Hand Quick-Load Access",
+                "Silent 8s close-up (product >=55% frame): wide-mouth zipper packs laptop & gear smoothly. File: "
+                + build_sp_video_filename("B0EVR1PACK", "Quick-Load-Access"),
+                "Watch Feature",
+            ),
+            (
+                "Feature 3: Breathable Ergonomic Harness",
+                "Silent 12s trail demo (product >=50% frame): hiker adjusts chest strap & padded lumbar vent. File: "
+                + build_sp_video_filename("B0EVR1PACK", "Ergonomic-Harness"),
+                "Watch Feature",
+            ),
+            (
+                "Feature 4: Ultralight Cabin-Ready Fit",
+                "Silent 9s travel demo (product >=55% frame): 28L pack slides cleanly under airplane seat. File: "
+                + build_sp_video_filename("B0EVR1PACK", "Cabin-Ready-Fit"),
+                "Watch Feature",
+            ),
+        ]
+    elif ad_type == "Sponsored Brands Video":
+        angles = [
+            (
+                "Built for the Wild. Made for You.",
+                "0-3s muted hook: hiker crosses alpine ridge in golden light; bold captions highlight 100% recycled weatherproof build (15s 16:9).",
+                "Shop Brand Store",
+            ),
+            (
+                "Carry Light. Go Far.",
+                "0-3s muted hook: rain-beading macro shot into trail lifestyle cutdown; zero letterboxing, crisp captions (20s 9:16/16:9).",
+                "Explore Lineup",
+            ),
+        ]
+    elif is_desk:
         angles = [
             ("Work Focused. Anywhere.", "Ergonomic walnut workspaces built for deep focus and clutter-free performance.", "Explore Desk Line"),
             ("Designed for Flow State.", "Quiet standing desks engineered for posture, clarity, and all-day comfort.", "Shop Workspace"),
@@ -117,12 +158,7 @@ async def generate_ad_creatives(
     ref_summary = "; ".join(f"{ad.brand_name}: '{ad.headline}'" for ad in reference_ads[:3]) or "None"
     asset_summary = ", ".join(f"{a.title} ({a.asset_type})" for a in assets[:4]) or "Brand default hero imagery"
 
-    system_prompt = (
-        "You are an Amazon Sponsored Ads Creative Director. "
-        "Return strict JSON with key 'variants': a list of objects each containing "
-        "'headline' (<= 50 chars, Amazon policy compliant, no ALL CAPS or unverifiable claims), "
-        "'body_copy' (<= 115 chars), and 'cta_text' (<= 24 chars)."
-    )
+    system_prompt = build_format_system_prompt(ad_type)
     user_prompt = (
         f"Brand: {brand_name}\nAd Format: {ad_type}\nNum Variants: {num_variants}\n"
         f"Reference Competitor Ads: {ref_summary}\nUploaded Brand Assets: {asset_summary}\n"
