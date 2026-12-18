@@ -835,3 +835,100 @@ class TokenTopUpResponse(BaseModel):
 DataDoePublishRequest = AmazonPublishRequest
 DataDoePushLogOut = AmazonPushLogOut
 DataDoeStatusOut = AmazonConnectionStatusOut
+
+
+# ---------- Project-Centric 6-Stage Campaign Workflow ----------
+class ProjectChatTurn(BaseModel):
+    role: Literal["user", "advisor"]
+    text: str
+
+
+class CampaignProjectCreate(BaseModel):
+    brand_name: str = Field(..., min_length=1, examples=["Nike"])
+    product_name: str = Field(..., min_length=2, examples=["Running Shoes"])
+    asin: str | None = Field(default=None, examples=["B0NIKE001"])
+    marketplace: Literal["US", "UK", "DE", "CA", "JP"] = "US"
+    goal: str = Field(
+        default="Beat Top SB Video & Launch SP Multi-Video",
+        examples=["Lift Top-of-Search CTR with 15s SB Video & 3 SP Feature Clips"],
+    )
+    brief_notes: str = Field(default="")
+    extra_keywords: list[str] = Field(default_factory=list)
+
+
+class CampaignProjectSummary(BaseModel):
+    id: str
+    name: str
+    brand_name: str
+    product_name: str
+    asin: str | None = None
+    marketplace: str
+    goal: str
+    target_formats: list[str]
+    keywords: list[str]
+    current_stage: int
+    status: str
+    competitor_count: int
+    video_count: int
+    asset_count: int
+    creative_count: int
+    approved_count: int
+    campaign_id: str
+    ad_group_id: str
+    updated_at: datetime
+
+
+class AssetGapItem(BaseModel):
+    shot_phase: str
+    status: Literal["matched", "missing_gap"]
+    detail: str
+    recommended_action: str
+
+
+class ProjectLaunchReadiness(BaseModel):
+    ready_to_launch: bool
+    approved_creatives_count: int
+    pending_creatives_count: int
+    compliance_all_passed: bool
+    target_campaign_id: str
+    target_ad_group_id: str
+    checklist: list[str]
+
+
+class CampaignProjectDetail(BaseModel):
+    project: CampaignProjectSummary
+    brief_notes: str
+    chat_history: list[ProjectChatTurn]
+    competitor_ads: list[ScrapedAdOut]
+    matched_assets: list[BrandAssetOut]
+    asset_gaps: list[AssetGapItem]
+    playbook: BrandPlaybookOut
+    creatives: list[CreativeVariantOut]
+    launch_readiness: ProjectLaunchReadiness
+
+
+class ProjectChatRequest(BaseModel):
+    message: str = Field(..., min_length=2)
+
+
+class ProjectStageUpdate(BaseModel):
+    current_stage: int | None = Field(default=None, ge=1, le=6)
+    goal: str | None = None
+    keywords: list[str] | None = None
+    asset_ids: list[str] | None = None
+    brief_notes: str | None = None
+
+
+class ProjectSubmitHypothesisRequest(BaseModel):
+    ad_type: AdType = "Sponsored Brands Video"
+    num_variants: int = Field(default=2, ge=1, le=4)
+
+
+class ProjectLaunchResponse(BaseModel):
+    project_id: str
+    launched_count: int
+    campaign_id: str
+    ad_group_id: str
+    push_job_ids: list[str]
+    status: str
+    message: str

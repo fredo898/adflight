@@ -270,6 +270,34 @@ class SplitTestComment(Base):
     split_test: Mapped["SplitTest"] = relationship(back_populates="comments")
 
 
+class CampaignProject(Base):
+    """Self-contained Brand + Product campaign project carrying a goal through 6 stages."""
+
+    __tablename__ = "campaign_projects"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(200))
+    brand_name: Mapped[str] = mapped_column(String(120), index=True)
+    product_name: Mapped[str] = mapped_column(String(180))
+    asin: Mapped[str | None] = mapped_column(String(20))
+    marketplace: Mapped[str] = mapped_column(String(16), default="US")
+    goal: Mapped[str] = mapped_column(String(180), default="Beat Top SB Video & Launch SP Multi-Video")
+    target_formats: Mapped[list] = mapped_column(
+        JSON, default=lambda: ["Sponsored Brands Video", "Sponsored Products Video", "Sponsored Brand"]
+    )
+    keywords: Mapped[list] = mapped_column(JSON, default=list)
+    brief_notes: Mapped[str] = mapped_column(Text, default="")
+    chat_history: Mapped[list] = mapped_column(JSON, default=list)
+    current_stage: Mapped[int] = mapped_column(Integer, default=1)  # 1..6
+    status: Mapped[str] = mapped_column(String(32), default="setup")
+    asset_ids: Mapped[list] = mapped_column(JSON, default=list)
+    creative_ids: Mapped[list] = mapped_column(JSON, default=list)
+    campaign_id: Mapped[str] = mapped_column(String(120), default="cmp_sbv4_project_01")
+    ad_group_id: Mapped[str] = mapped_column(String(120), default="adg_sb_v4_exact_01")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+
 class DataDoePushLog(Base):
     """Audit log of creative uploads pushed to Amazon Ads via backend connector."""
 

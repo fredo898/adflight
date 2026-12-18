@@ -9,11 +9,14 @@ import type {
   BillingSummary,
   BrandAsset,
   BrandPlaybook,
+  CampaignProjectDetail,
+  CampaignProjectSummary,
   CreativeThread,
   CreativeVariant,
   KeywordMismatchOpportunity,
   KeywordPerformance,
   McpToolInfo,
+  ProjectLaunchResponse,
   SbCampaignAudit,
   ScrapedAd,
   SplitTest,
@@ -61,6 +64,58 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   getWorkspace: () => request<WorkspaceOverview>("/api/v1/workspace"),
+
+  // Projects (6-Stage Workflow)
+  listProjects: () => request<CampaignProjectSummary[]>("/api/v1/projects"),
+  createProject: (payload: {
+    brand_name: string;
+    product_name: string;
+    asin?: string;
+    marketplace?: string;
+    goal: string;
+    brief_notes?: string;
+    extra_keywords?: string[];
+  }) =>
+    request<CampaignProjectDetail>("/api/v1/projects", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getProject: (projectId: string) => request<CampaignProjectDetail>(`/api/v1/projects/${projectId}`),
+  chatProjectBrief: (projectId: string, message: string) =>
+    request<CampaignProjectDetail>(`/api/v1/projects/${projectId}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }),
+  updateProjectStage: (
+    projectId: string,
+    payload: {
+      current_stage?: number;
+      goal?: string;
+      keywords?: string[];
+      asset_ids?: string[];
+      brief_notes?: string;
+    }
+  ) =>
+    request<CampaignProjectDetail>(`/api/v1/projects/${projectId}/stage`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  scanProjectCompetitors: (projectId: string) =>
+    request<CampaignProjectDetail>(`/api/v1/projects/${projectId}/scan-competitors`, {
+      method: "POST",
+    }),
+  submitProjectHypothesis: (
+    projectId: string,
+    payload: { ad_type: string; num_variants?: number }
+  ) =>
+    request<CampaignProjectDetail>(`/api/v1/projects/${projectId}/submit-hypothesis`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  launchProject: (projectId: string) =>
+    request<ProjectLaunchResponse>(`/api/v1/projects/${projectId}/launch`, {
+      method: "POST",
+    }),
 
   // Ads Discovery Library
   listAds: (adType?: string, q?: string) => {

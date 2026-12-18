@@ -406,6 +406,52 @@ def test_full_creative_pipeline():
         assert mcp_pb.status_code == 200
         assert "Nut Cravings" in mcp_pb.json()["result"]["content"][0]["text"]
 
+        # 13. Project-Centric 6-Stage Workflow (Projects Hub -> Talk-Through -> Submit Hypothesis -> Approve -> Launch)
+        projs = client.get("/api/v1/projects")
+        assert projs.status_code == 200
+        assert len(projs.json()) >= 3
+
+        created_proj = client.post(
+            "/api/v1/projects",
+            json={
+                "brand_name": "Nike",
+                "product_name": "Running Shoes",
+                "asin": "B0NIKE001",
+                "goal": "Beat Top Running Shoes SB Video",
+            },
+        )
+        assert created_proj.status_code == 200
+        pid = created_proj.json()["project"]["id"]
+
+        chatted = client.post(
+            f"/api/v1/projects/{pid}/chat",
+            json={"message": "Highlight carbon plate energy return and featherweight mesh breathability."},
+        )
+        assert chatted.status_code == 200
+        assert len(chatted.json()["chat_history"]) >= 3
+
+        submitted = client.post(
+            f"/api/v1/projects/{pid}/submit-hypothesis",
+            json={"ad_type": "Sponsored Brands Video", "num_variants": 2},
+        )
+        assert submitted.status_code == 200
+        sub_data = submitted.json()
+        assert sub_data["project"]["current_stage"] == 5
+        assert len(sub_data["creatives"]) == 2
+
+        # Approve first variant & launch project to Amazon Ads
+        cid = sub_data["creatives"][0]["id"]
+        app_resp = client.patch(
+            f"/api/v1/studio/creatives/{cid}/status",
+            json={"approval_status": "approved", "reviewer_name": "Brand Lead"},
+        )
+        assert app_resp.status_code == 200
+
+        launched = client.post(f"/api/v1/projects/{pid}/launch")
+        assert launched.status_code == 200
+        assert launched.json()["launched_count"] == 1
+        assert launched.json()["status"] == "launched"
+
     from app.database import engine
 
     engine.dispose()

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import (
     AmazonAccountConnection,
     BrandAsset,
+    CampaignProject,
     CreativeThread,
     CreativeVariant,
     KeywordCreativePerformance,
@@ -973,4 +974,99 @@ def seed_database(db: Session) -> None:
             ),
         ]
         db.add_all(kw_rows)
+        db.commit()
+
+    if db.query(CampaignProject).count() == 0:
+        starter_projects = [
+            CampaignProject(
+                id="proj-moodclue-dish",
+                name="Moodclue — Gracie West Dish Cloth",
+                brand_name="Moodclue",
+                product_name="Gracie West Dish Cloth",
+                asin="B0GRACIE01",
+                marketplace="US",
+                goal="Beat Top Dish Cloth SB Video & Launch 3 SP Feature Videos",
+                keywords=[
+                    "dish cloth",
+                    "swedish dish cloth",
+                    "cotton kitchen dish cloths",
+                    "quick dry absorbent dish rags",
+                ],
+                brief_notes="Focus on ultra-absorbent quick-dry texture, reusable sustainability, and zero-scratch everyday kitchen proof.",
+                chat_history=[
+                    {
+                        "role": "advisor",
+                        "text": "Project ready for **Moodclue — Gracie West Dish Cloth**. Goal: **Beat Top Dish Cloth SB Video & Launch 3 SP Feature Videos**. We pulled live competitors on `dish cloth` including Oyium's running SB Video MP4 plus Homaxy (42k+ reviews) and Oeleky banners.",
+                    },
+                    {
+                        "role": "user",
+                        "text": "Let's beat Oyium's wire cloth video by proving fast liquid absorption in 0–3s and launching 3 clean silent SP feature clips.",
+                    },
+                    {
+                        "role": "advisor",
+                        "text": "Locked in! Head to Stage 2 (Competitor Intel) to watch Oyium's MP4 & VIDEO.md breakdown, then Stage 3 (Asset Check) to upload Gracie West product clips before submitting the video hypothesis.",
+                    },
+                ],
+                current_stage=2,
+                status="intel",
+                asset_ids=[],
+                creative_ids=[],
+                campaign_id="cmp_sbv4_moodclue_dish",
+                ad_group_id="adg_sb_v4_dishcloth_exact",
+            ),
+            CampaignProject(
+                id="proj-healthy-earth",
+                name="Healthy Earth Snacks — Variety Pack",
+                brand_name="Healthy Earth Snacks",
+                product_name="Healthy Snacks Variety Pack",
+                asin="B0HLTHY01",
+                marketplace="US",
+                goal="Dominate Healthy Snack Box Video Placements on Top-of-Search",
+                keywords=[
+                    "healthy snacks variety pack",
+                    "dried fruit and nut mix",
+                    "healthy office snacks",
+                ],
+                brief_notes="Highlight gourmet nut & dried fruit blends (Heart Smart Harvest, Feel Good Feast), clean ingredients, and grab-and-go office/family packs.",
+                chat_history=[
+                    {
+                        "role": "advisor",
+                        "text": "Project ready for **Healthy Earth Snacks — Variety Pack**. We captured live SB Video MP4s from Nut Cravings and Shameless plus Veratify & TRUBAR custom banners on `healthy snacks variety pack`.",
+                    }
+                ],
+                current_stage=4,
+                status="hypothesis",
+                asset_ids=[],
+                creative_ids=[],
+                campaign_id="cmp_sbv4_healthyearth_01",
+                ad_group_id="adg_sb_v4_snacks_exact",
+            ),
+            CampaignProject(
+                id="proj-everleaf-pack",
+                name="Everleaf Outdoor Gear — 28L Eco Pack",
+                brand_name="Everleaf Outdoor Gear",
+                product_name="28L Eco Hiking Backpack",
+                asin="B0EVR1PACK",
+                marketplace="US",
+                goal="Scale Winning SB v4 Lifestyle Split Test (6.18x ROAS)",
+                keywords=[
+                    "eco-friendly hiking backpack",
+                    "sustainable laptop commuter backpack",
+                ],
+                brief_notes="Variant B (Alpine Ridge Hiker) is beating Variant A by +38% CTR (0.58% vs 0.42%) and 6.18x ROAS. Ready to scale and test commuter challenger.",
+                chat_history=[
+                    {
+                        "role": "advisor",
+                        "text": "Everleaf 28L Eco Pack has matched brand assets, 2 approved Sponsored Brand variants, and an active SB v4 split test at 95% confidence.",
+                    }
+                ],
+                current_stage=6,
+                status="ready_to_launch",
+                asset_ids=["asset-everleaf-pack", "asset-alpine-video"],
+                creative_ids=["creative-var-a", "creative-var-b"],
+                campaign_id="cmp_everleaf_sb_01",
+                ad_group_id="adg_sb_v4_exact_01",
+            ),
+        ]
+        db.add_all(starter_projects)
         db.commit()

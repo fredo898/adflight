@@ -16,6 +16,7 @@ from app.database import Base, SessionLocal, engine, get_db
 from app.models import (
     AmazonAccountConnection,
     BrandAsset,
+    CampaignProject,
     CreativeThread,
     CreativeVariant,
     DataDoePushLog,
@@ -25,7 +26,7 @@ from app.models import (
     UsageLedgerEntry,
     WorkspaceState,
 )
-from app.routers import ads, assets, billing, brands, datadoe, discussions, mcp, performance, reviews, split_tests, studio
+from app.routers import ads, assets, billing, brands, datadoe, discussions, mcp, performance, projects, reviews, split_tests, studio
 from app.schemas import WorkspaceOverview
 from app.seed import seed_database
 
@@ -77,6 +78,7 @@ uploads_path = Path(settings.uploads_dir)
 uploads_path.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(uploads_path)), name="uploads")
 
+app.include_router(projects.router)
 app.include_router(ads.router)
 app.include_router(brands.router)
 app.include_router(assets.router)
@@ -112,6 +114,7 @@ def workspace_overview(db: Session = Depends(get_db)) -> WorkspaceOverview:
         apify_configured=bool(settings.apify_api_token),
         mcp_endpoint="/mcp",
         counts={
+            "projects": db.query(CampaignProject).count(),
             "ads": db.query(ScrapedAd).count(),
             "assets": db.query(BrandAsset).count(),
             "creatives": db.query(CreativeVariant).count(),

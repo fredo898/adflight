@@ -11,6 +11,352 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/projects": {
+      "get": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "List all Brand + Product projects",
+        "operationId": "list_projects_api_v1_projects_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignProjectSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Projects Api V1 Projects Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "Create a new goal-driven Brand + Product project",
+        "operationId": "create_project_api_v1_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignProjectCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignProjectDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}": {
+      "get": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "Get complete 6-stage workspace for a project",
+        "operationId": "get_project_api_v1_projects__project_id__get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignProjectDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/chat": {
+      "post": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "Stage 1 Talk-Through: discuss Brand, Product, Goal & objections to lock the project brief",
+        "operationId": "chat_project_brief_api_v1_projects__project_id__chat_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignProjectDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/stage": {
+      "patch": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "Update project stage (1..6), goal, keywords, or linked brand assets",
+        "operationId": "update_project_stage_api_v1_projects__project_id__stage_patch",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectStageUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignProjectDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/scan-competitors": {
+      "post": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "Stage 2: Run live Amazon SERP discovery for this project's primary keyword",
+        "operationId": "scan_project_competitors_api_v1_projects__project_id__scan_competitors_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignProjectDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/submit-hypothesis": {
+      "post": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "Stage 4 -> 5: Submit the reverse-engineered video hypothesis, produce variants & route to Approval Gate",
+        "operationId": "submit_project_hypothesis_api_v1_projects__project_id__submit_hypothesis_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectSubmitHypothesisRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignProjectDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/launch": {
+      "post": {
+        "tags": [
+          "Projects (6-Stage Workflow)"
+        ],
+        "summary": "Stage 6: Push all Approved creatives in this project straight to Amazon Ads",
+        "operationId": "launch_project_to_amazon_api_v1_projects__project_id__launch_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLaunchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ads": {
       "get": {
         "tags": [
@@ -2889,6 +3235,38 @@
         ],
         "title": "ApifyScrapeRequest"
       },
+      "AssetGapItem": {
+        "properties": {
+          "shot_phase": {
+            "type": "string",
+            "title": "Shot Phase"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "matched",
+              "missing_gap"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "recommended_action": {
+            "type": "string",
+            "title": "Recommended Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shot_phase",
+          "status",
+          "detail",
+          "recommended_action"
+        ],
+        "title": "AssetGapItem"
+      },
       "BillingSummaryOut": {
         "properties": {
           "plan_name": {
@@ -3371,6 +3749,259 @@
           "product_name"
         ],
         "title": "BrandPlaybookRequest"
+      },
+      "CampaignProjectCreate": {
+        "properties": {
+          "brand_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Brand Name",
+            "examples": [
+              "Nike"
+            ]
+          },
+          "product_name": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Product Name",
+            "examples": [
+              "Running Shoes"
+            ]
+          },
+          "asin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asin",
+            "examples": [
+              "B0NIKE001"
+            ]
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "US",
+              "UK",
+              "DE",
+              "CA",
+              "JP"
+            ],
+            "title": "Marketplace",
+            "default": "US"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal",
+            "default": "Beat Top SB Video & Launch SP Multi-Video",
+            "examples": [
+              "Lift Top-of-Search CTR with 15s SB Video & 3 SP Feature Clips"
+            ]
+          },
+          "brief_notes": {
+            "type": "string",
+            "title": "Brief Notes",
+            "default": ""
+          },
+          "extra_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Keywords"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand_name",
+          "product_name"
+        ],
+        "title": "CampaignProjectCreate"
+      },
+      "CampaignProjectDetail": {
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/CampaignProjectSummary"
+          },
+          "brief_notes": {
+            "type": "string",
+            "title": "Brief Notes"
+          },
+          "chat_history": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectChatTurn"
+            },
+            "type": "array",
+            "title": "Chat History"
+          },
+          "competitor_ads": {
+            "items": {
+              "$ref": "#/components/schemas/ScrapedAdOut"
+            },
+            "type": "array",
+            "title": "Competitor Ads"
+          },
+          "matched_assets": {
+            "items": {
+              "$ref": "#/components/schemas/BrandAssetOut"
+            },
+            "type": "array",
+            "title": "Matched Assets"
+          },
+          "asset_gaps": {
+            "items": {
+              "$ref": "#/components/schemas/AssetGapItem"
+            },
+            "type": "array",
+            "title": "Asset Gaps"
+          },
+          "playbook": {
+            "$ref": "#/components/schemas/BrandPlaybookOut"
+          },
+          "creatives": {
+            "items": {
+              "$ref": "#/components/schemas/CreativeVariantOut"
+            },
+            "type": "array",
+            "title": "Creatives"
+          },
+          "launch_readiness": {
+            "$ref": "#/components/schemas/ProjectLaunchReadiness"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project",
+          "brief_notes",
+          "chat_history",
+          "competitor_ads",
+          "matched_assets",
+          "asset_gaps",
+          "playbook",
+          "creatives",
+          "launch_readiness"
+        ],
+        "title": "CampaignProjectDetail"
+      },
+      "CampaignProjectSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "asin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asin"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "target_formats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Formats"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "current_stage": {
+            "type": "integer",
+            "title": "Current Stage"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "competitor_count": {
+            "type": "integer",
+            "title": "Competitor Count"
+          },
+          "video_count": {
+            "type": "integer",
+            "title": "Video Count"
+          },
+          "asset_count": {
+            "type": "integer",
+            "title": "Asset Count"
+          },
+          "creative_count": {
+            "type": "integer",
+            "title": "Creative Count"
+          },
+          "approved_count": {
+            "type": "integer",
+            "title": "Approved Count"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "ad_group_id": {
+            "type": "string",
+            "title": "Ad Group Id"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "brand_name",
+          "product_name",
+          "marketplace",
+          "goal",
+          "target_formats",
+          "keywords",
+          "current_stage",
+          "status",
+          "competitor_count",
+          "video_count",
+          "asset_count",
+          "creative_count",
+          "approved_count",
+          "campaign_id",
+          "ad_group_id",
+          "updated_at"
+        ],
+        "title": "CampaignProjectSummary"
       },
       "ComplianceCheckRequest": {
         "properties": {
@@ -4392,6 +5023,228 @@
           "remake_blueprint"
         ],
         "title": "MasterRemakeShot"
+      },
+      "ProjectChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ProjectChatRequest"
+      },
+      "ProjectChatTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "advisor"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "ProjectChatTurn"
+      },
+      "ProjectLaunchReadiness": {
+        "properties": {
+          "ready_to_launch": {
+            "type": "boolean",
+            "title": "Ready To Launch"
+          },
+          "approved_creatives_count": {
+            "type": "integer",
+            "title": "Approved Creatives Count"
+          },
+          "pending_creatives_count": {
+            "type": "integer",
+            "title": "Pending Creatives Count"
+          },
+          "compliance_all_passed": {
+            "type": "boolean",
+            "title": "Compliance All Passed"
+          },
+          "target_campaign_id": {
+            "type": "string",
+            "title": "Target Campaign Id"
+          },
+          "target_ad_group_id": {
+            "type": "string",
+            "title": "Target Ad Group Id"
+          },
+          "checklist": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Checklist"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready_to_launch",
+          "approved_creatives_count",
+          "pending_creatives_count",
+          "compliance_all_passed",
+          "target_campaign_id",
+          "target_ad_group_id",
+          "checklist"
+        ],
+        "title": "ProjectLaunchReadiness"
+      },
+      "ProjectLaunchResponse": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "launched_count": {
+            "type": "integer",
+            "title": "Launched Count"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "ad_group_id": {
+            "type": "string",
+            "title": "Ad Group Id"
+          },
+          "push_job_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Push Job Ids"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "launched_count",
+          "campaign_id",
+          "ad_group_id",
+          "push_job_ids",
+          "status",
+          "message"
+        ],
+        "title": "ProjectLaunchResponse"
+      },
+      "ProjectStageUpdate": {
+        "properties": {
+          "current_stage": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 6.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Stage"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "keywords": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keywords"
+          },
+          "asset_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Ids"
+          },
+          "brief_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brief Notes"
+          }
+        },
+        "type": "object",
+        "title": "ProjectStageUpdate"
+      },
+      "ProjectSubmitHypothesisRequest": {
+        "properties": {
+          "ad_type": {
+            "type": "string",
+            "enum": [
+              "Sponsored Brand",
+              "Sponsored Display",
+              "Sponsored Products",
+              "Sponsored Brands Video",
+              "Sponsored Products Video"
+            ],
+            "title": "Ad Type",
+            "default": "Sponsored Brands Video"
+          },
+          "num_variants": {
+            "type": "integer",
+            "maximum": 4.0,
+            "minimum": 1.0,
+            "title": "Num Variants",
+            "default": 2
+          }
+        },
+        "type": "object",
+        "title": "ProjectSubmitHypothesisRequest"
       },
       "PublicReviewDecision": {
         "properties": {

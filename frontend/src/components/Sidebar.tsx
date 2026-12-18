@@ -9,16 +9,20 @@ import {
   CreditCard,
   FolderKanban,
   LayoutGrid,
+  Rocket,
   Sparkles,
   Sprout,
 } from "lucide-react";
-import type { ActiveTab, WorkspaceOverview } from "@/lib/types";
+import type { ActiveTab, CampaignProjectSummary, WorkspaceOverview } from "@/lib/types";
 import { BiplaneLogo } from "./BiplaneLogo";
 
 interface SidebarProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   workspace: WorkspaceOverview | null;
+  projects?: CampaignProjectSummary[];
+  activeProjectId?: string | null;
+  onSelectProject?: (projectId: string | null) => void;
 }
 
 const NAV_ITEMS: {
@@ -27,17 +31,25 @@ const NAV_ITEMS: {
   badgeKey?: keyof WorkspaceOverview["counts"];
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { id: "overview", label: "Command Center", icon: LayoutGrid },
-  { id: "ads", label: "1. Ads Library", badgeKey: "ads", icon: BookOpen },
-  { id: "assets", label: "2. Asset Library", badgeKey: "assets", icon: FolderKanban },
-  { id: "studio", label: "3. AI Studio", badgeKey: "creatives", icon: Sparkles },
+  { id: "projects", label: "Projects Hub", badgeKey: "projects", icon: Rocket },
+  { id: "overview", label: "Global Command Center", icon: LayoutGrid },
+  { id: "ads", label: "All Ads Library", badgeKey: "ads", icon: BookOpen },
+  { id: "assets", label: "All Brand Assets", badgeKey: "assets", icon: FolderKanban },
+  { id: "studio", label: "AI Studio", badgeKey: "creatives", icon: Sparkles },
   { id: "discussions", label: "Approvals & Links", badgeKey: "creatives", icon: CheckSquare },
-  { id: "split-tests", label: "4. Keywords & Tests", badgeKey: "keywords", icon: BarChart3 },
+  { id: "split-tests", label: "Keywords & SB Tests", badgeKey: "keywords", icon: BarChart3 },
   { id: "billing", label: "$1/mo & Connect", badgeKey: "connected_accounts", icon: CreditCard },
   { id: "api", label: "Open API & MCP", icon: Code2 },
 ];
 
-export function Sidebar({ activeTab, onSelectTab, workspace }: SidebarProps) {
+export function Sidebar({
+  activeTab,
+  onSelectTab,
+  workspace,
+  projects = [],
+  activeProjectId = null,
+  onSelectProject,
+}: SidebarProps) {
   return (
     <aside className="w-full lg:w-64 shrink-0 bg-[#063B23] text-[#F8F6F0] flex flex-col justify-between border-r border-[#0A5C36]/60">
       <div>
@@ -53,6 +65,31 @@ export function Sidebar({ activeTab, onSelectTab, workspace }: SidebarProps) {
             </div>
           </div>
         </div>
+
+        {/* Project Switcher Dropdown */}
+        {onSelectProject && (
+          <div className="px-3 pt-3 pb-1">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#A8D5BA] px-1 mb-1">
+              Active Brand Project
+            </label>
+            <select
+              value={activeProjectId || ""}
+              onChange={(e) => {
+                const val = e.target.value || null;
+                onSelectProject(val);
+                onSelectTab("projects");
+              }}
+              className="w-full rounded-lg bg-[#0A5C36] border border-[#137A4B] text-[#F8F6F0] px-2.5 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#A8D5BA] cursor-pointer"
+            >
+              <option value="">All Projects (Projects Hub)</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} (Stage {p.current_stage}/6)
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         {/* Navigation */}
         <nav className="px-3 py-4 space-y-1">

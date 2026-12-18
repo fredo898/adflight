@@ -16,6 +16,7 @@ import { AssetLibraryPanel } from "@/components/AssetLibraryPanel";
 import { BillingOnboardingPanel } from "@/components/BillingOnboardingPanel";
 import { BrandPlaybookPanel } from "@/components/BrandPlaybookPanel";
 import { DiscussionPanel } from "@/components/DiscussionPanel";
+import { ProjectsHubPanel } from "@/components/ProjectsHubPanel";
 import { Sidebar } from "@/components/Sidebar";
 import { SplitTestPanel } from "@/components/SplitTestPanel";
 import { API_BASE, api } from "@/lib/api";
@@ -26,6 +27,7 @@ import type {
   AmazonPushLog,
   BillingSummary,
   BrandAsset,
+  CampaignProjectSummary,
   CreativeVariant,
   KeywordMismatchOpportunity,
   KeywordPerformance,
@@ -37,8 +39,10 @@ import type {
 } from "@/lib/types";
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("projects");
   const [workspace, setWorkspace] = useState<WorkspaceOverview | null>(null);
+  const [projects, setProjects] = useState<CampaignProjectSummary[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [ads, setAds] = useState<ScrapedAd[]>([]);
   const [assets, setAssets] = useState<BrandAsset[]>([]);
   const [creatives, setCreatives] = useState<CreativeVariant[]>([]);
@@ -65,6 +69,7 @@ export default function HomePage() {
       setError(null);
       const [
         ws,
+        projList,
         adList,
         assetList,
         creativeList,
@@ -79,6 +84,7 @@ export default function HomePage() {
         mcp,
       ] = await Promise.all([
         api.getWorkspace(),
+        api.listProjects(),
         api.listAds(),
         api.listAssets(),
         api.listCreatives(),
@@ -93,6 +99,7 @@ export default function HomePage() {
         api.listMcpTools(),
       ]);
       setWorkspace(ws);
+      setProjects(projList);
       setAds(adList);
       setAssets(assetList);
       setCreatives(creativeList);
@@ -177,7 +184,14 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F8F6F0]">
-      <Sidebar activeTab={activeTab} onSelectTab={setActiveTab} workspace={workspace} />
+      <Sidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        workspace={workspace}
+        projects={projects}
+        activeProjectId={activeProjectId}
+        onSelectProject={setActiveProjectId}
+      />
 
       <main className="flex-1 min-w-0 flex flex-col">
         {/* Top Utility Bar */}
@@ -239,6 +253,17 @@ export default function HomePage() {
 
         {/* Main Workspace Canvas */}
         <div className="p-5 flex-1 space-y-5">
+          {activeTab === "projects" && (
+            <ProjectsHubPanel
+              projects={projects}
+              allAssets={assets}
+              activeProjectId={activeProjectId}
+              onSelectProject={setActiveProjectId}
+              onInspectAd={setInspectedAd}
+              onRefreshAll={loadAll}
+            />
+          )}
+
           {activeTab === "overview" && (
             <>
               <BrandPlaybookPanel

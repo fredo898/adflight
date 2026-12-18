@@ -7,6 +7,7 @@ export interface WorkspaceOverview {
   apify_configured: boolean;
   mcp_endpoint: string;
   counts: {
+    projects?: number;
     ads: number;
     assets: number;
     creatives: number;
@@ -538,6 +539,7 @@ export interface McpToolInfo {
 }
 
 export type ActiveTab =
+  | "projects"
   | "overview"
   | "ads"
   | "assets"
@@ -546,3 +548,69 @@ export type ActiveTab =
   | "split-tests"
   | "billing"
   | "api";
+
+export interface ProjectChatTurn {
+  role: "user" | "advisor";
+  text: string;
+}
+
+export interface CampaignProjectSummary {
+  id: string;
+  name: string;
+  brand_name: string;
+  product_name: string;
+  asin?: string | null;
+  marketplace: string;
+  goal: string;
+  target_formats: string[];
+  keywords: string[];
+  current_stage: number;
+  status: string;
+  competitor_count: number;
+  video_count: number;
+  asset_count: number;
+  creative_count: number;
+  approved_count: number;
+  campaign_id: string;
+  ad_group_id: string;
+  updated_at: string;
+}
+
+export interface AssetGapItem {
+  shot_phase: string;
+  status: "matched" | "missing_gap";
+  detail: string;
+  recommended_action: string;
+}
+
+export interface ProjectLaunchReadiness {
+  ready_to_launch: boolean;
+  approved_creatives_count: number;
+  pending_creatives_count: number;
+  compliance_all_passed: boolean;
+  target_campaign_id: string;
+  target_ad_group_id: string;
+  checklist: string[];
+}
+
+export interface CampaignProjectDetail {
+  project: CampaignProjectSummary;
+  brief_notes: string;
+  chat_history: ProjectChatTurn[];
+  competitor_ads: ScrapedAd[];
+  matched_assets: BrandAsset[];
+  asset_gaps: AssetGapItem[];
+  playbook: BrandPlaybook;
+  creatives: CreativeVariant[];
+  launch_readiness: ProjectLaunchReadiness;
+}
+
+export interface ProjectLaunchResponse {
+  project_id: string;
+  launched_count: number;
+  campaign_id: string;
+  ad_group_id: string;
+  push_job_ids: string[];
+  status: string;
+  message: string;
+}
