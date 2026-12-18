@@ -103,6 +103,10 @@ cd backend && python scripts/export_openapi.py
 | **Annotations** | `POST /api/v1/discussions/{id}/messages` | Post replies, pinned `(x, y)` annotations, or approvals |
 | **DataDoe Push** | `POST /api/v1/datadoe/publish` | Push approved creatives to Amazon Ads via DataDoe |
 | **Split Tests** | `POST /api/v1/split-tests/{id}/sync-datadoe` | Pull refreshed CTR / CVR / ROAS telemetry |
+| **Talk to Ad** | `POST /api/v1/ads/{id}/chat` | Chat directly with a Sponsored Ad + your Asset Library to plan & re-engineer a winning creative |
+| **SB v4 Audit** | `GET /api/v1/split-tests/sb-structure` | Audit Sponsored Brands v4 multi-ad groups vs legacy v3 campaigns |
+| **Upload to Test** | `POST /api/v1/split-tests/{id}/upload-creative` | 1-click upload a creative from AI Studio straight into an SB v4 split test |
+| **In-Test Thread** | `POST /api/v1/split-tests/{id}/comments` | Discuss Variant A vs B & log pause/scale decisions directly inside the split test |
 | **AI Strategist** | `POST /api/v1/split-tests/strategist` | Analyze lift drivers and recommend next A/B tests |
 
 ---
@@ -130,6 +134,8 @@ DATADOE_ACCOUNT_ID=dd_acct_xxx
 
 ## Documentation & Guides
 
+- **[Sponsored Brands v4 Split-Testing & Campaign Structure Workflow (`docs/sb-split-testing-workflow.md`)](docs/sb-split-testing-workflow.md)** — Full 5-step SB v4 hierarchy audit (`Campaign → Ad Group → Multiple Ads`), image upload (`POST /assets/register` + `POST /sb/v4/ads`), `adId`-level reporting (`creativeType: "all"`), and in-test creative discussions.
+- **[Sponsored Products Video Intake, AI Optimization & API Upload Guide (`docs/sponsored-products-video-intake-and-api.md`)](docs/sponsored-products-video-intake-and-api.md)** — Amazon Ads API vs SP-API access comparison, client video intake specs (1–5 videos/ASIN, silent-first, ≥50% product frame), AI single-feature optimization pipeline, and `/assets/upload` → `/assets/register` → `/adsApi/v1/create/ads` upload guide.
 - **[DataDoe Creative Push Integration Guide (`docs/datadoe-integration.md`)](docs/datadoe-integration.md)** — Two-stage Amazon Creative Asset Library (`POST /assets/upload` → `/assets/register`) + SB v4 / SD / SP Video payload contracts, DataDoe MCP/REST bridge, and approval guardrails.
 - **[Amazon Creative Best Practices & AI Logic (`docs/amazon-creative-best-practices-and-ai-logic.md`)](docs/amazon-creative-best-practices-and-ai-logic.md)** — Official specs for Sponsored Brands, Sponsored Display, Sponsored Brands Video, and the Sponsored Products Multi-Video (*one feature per video*) update, plus AdFlight's 5-stage AI creative construction architecture.
 - **[OpenAPI 3.1 Specification (`docs/openapi.json`)](docs/openapi.json)** — Full machine-readable API contract.

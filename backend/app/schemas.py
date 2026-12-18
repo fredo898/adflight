@@ -200,6 +200,36 @@ class AdAnalysisOut(BaseModel):
     sp_video_brief: str
 
 
+class AdChatRequest(BaseModel):
+    question: str = Field(
+        ...,
+        min_length=2,
+        examples=["Which of our uploaded brand assets should we combine to beat this ad?"],
+    )
+    asset_ids: list[str] = Field(
+        default_factory=list,
+        description="Optional subset of Asset Library IDs to reference. Uses full Asset Library when empty.",
+    )
+
+
+class AdChatAssetMatch(BaseModel):
+    asset_id: str
+    title: str
+    asset_type: str
+    file_url: str
+    why_use: str
+
+
+class AdChatResponse(BaseModel):
+    ad_id: str
+    provider_used: str
+    answer: str
+    matched_assets: list[AdChatAssetMatch]
+    recommended_creatives: list[str]
+    recommended_format: AdType
+    reengineer_brief: str
+
+
 # ---------- Asset Library ----------
 class BrandAssetOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -460,6 +490,75 @@ class StrategistChatResponse(BaseModel):
     answer: str
     recommended_next_tests: list[str]
     creative_drivers: list[str]
+
+
+class SbAdNode(BaseModel):
+    ad_id: str
+    creative_id: str | None = None
+    variant_label: str
+    headline: str
+    ad_format: Literal["PRODUCT_COLLECTION", "BRAND_VIDEO", "STORE_SPOTLIGHT"] = "PRODUCT_COLLECTION"
+    custom_image_asset_id: str
+    moderation_status: Literal["APPROVED", "PENDING_REVIEW", "REJECTED"] = "APPROVED"
+    state: Literal["ENABLED", "PAUSED"] = "ENABLED"
+    impressions: int = 0
+    ctr: float = 0.0
+    cvr: float = 0.0
+    roas: float = 0.0
+
+
+class SbAdGroupNode(BaseModel):
+    ad_group_id: str
+    name: str
+    state: Literal["ENABLED", "PAUSED"] = "ENABLED"
+    active_keywords_count: int = 12
+    ads: list[SbAdNode] = Field(default_factory=list)
+
+
+class SbCampaignAuditOut(BaseModel):
+    campaign_id: str
+    campaign_name: str
+    api_version: Literal["v4", "v3_legacy"] = "v4"
+    is_v4_split_test_ready: bool = True
+    goal: str = "DRIVE_PAGE_VISITS"
+    daily_budget: float = 150.0
+    ad_groups: list[SbAdGroupNode] = Field(default_factory=list)
+    audit_notes: list[str] = Field(default_factory=list)
+
+
+class SplitTestUploadCreativeRequest(BaseModel):
+    creative_id: str
+    target_slot: Literal["variant_a", "variant_b"] = "variant_b"
+    ad_group_id: str = Field(default="adg_sb_v4_exact_01")
+    author_name: str = Field(default="Devon Brooks (Agency)")
+
+
+class SplitTestUploadCreativeResponse(BaseModel):
+    split_test: SplitTestOut
+    amazon_ad_id: str
+    asset_library_id: str
+    moderation_status: str
+    push_job_id: str
+    message: str
+
+
+class SplitTestCommentCreate(BaseModel):
+    author_name: str = Field(..., examples=["Maya Lin (Everleaf Brand)"])
+    author_role: Literal["brand", "agency", "ai_strategist"] = "brand"
+    body: str = Field(..., min_length=2)
+    action_tag: Literal["note", "scale_winner", "pause_loser", "iterate", "uploaded_variant"] = "note"
+
+
+class SplitTestCommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    split_test_id: str
+    author_name: str
+    author_role: str
+    body: str
+    action_tag: str
+    created_at: datetime
 
 
 # ---------- Amazon Ads Connector (Internal Backend Bridge) ----------

@@ -25,6 +25,7 @@ import type {
   KeywordMismatchOpportunity,
   KeywordPerformance,
   McpToolInfo,
+  SbCampaignAudit,
   ScrapedAd,
   SplitTest,
   WorkspaceOverview,
@@ -37,6 +38,7 @@ export default function HomePage() {
   const [assets, setAssets] = useState<BrandAsset[]>([]);
   const [creatives, setCreatives] = useState<CreativeVariant[]>([]);
   const [splitTests, setSplitTests] = useState<SplitTest[]>([]);
+  const [sbStructure, setSbStructure] = useState<SbCampaignAudit[]>([]);
   const [keywordPerformance, setKeywordPerformance] = useState<KeywordPerformance[]>([]);
   const [keywordMismatches, setKeywordMismatches] = useState<KeywordMismatchOpportunity[]>([]);
   const [amazonStatus, setAmazonStatus] = useState<AmazonConnectionStatus | null>(null);
@@ -54,13 +56,14 @@ export default function HomePage() {
   const loadAll = useCallback(async () => {
     try {
       setError(null);
-      const [ws, adList, assetList, creativeList, testList, kwPerf, kwMis, amznStatus, amznLogs, mcp] =
+      const [ws, adList, assetList, creativeList, testList, sbAudit, kwPerf, kwMis, amznStatus, amznLogs, mcp] =
         await Promise.all([
           api.getWorkspace(),
           api.listAds(),
           api.listAssets(),
           api.listCreatives(),
           api.listSplitTests(),
+          api.getSbStructure(),
           api.listKeywordPerformance(),
           api.listKeywordMismatches(),
           api.getAmazonStatus(),
@@ -72,6 +75,7 @@ export default function HomePage() {
       setAssets(assetList);
       setCreatives(creativeList);
       setSplitTests(testList);
+      setSbStructure(sbAudit);
       setKeywordPerformance(kwPerf);
       setKeywordMismatches(kwMis);
       setAmazonStatus(amznStatus);
@@ -120,9 +124,13 @@ export default function HomePage() {
   function handleGenerateUpgradeFromAd(
     ad: ScrapedAd,
     brief: string,
-    targetFormat: "Sponsored Brand" | "Sponsored Brands Video" | "Sponsored Products Video"
+    targetFormat: "Sponsored Brand" | "Sponsored Brands Video" | "Sponsored Products Video",
+    matchedAssetIds?: string[]
   ) {
     setSelectedReferenceIds((prev) => (prev.includes(ad.id) ? prev : [ad.id, ...prev]));
+    if (matchedAssetIds && matchedAssetIds.length > 0) {
+      setSelectedAssetIds(matchedAssetIds);
+    }
     setPrefillPrompt(brief);
     setPrefillAdType(targetFormat);
     setActiveTab("studio");
@@ -231,6 +239,8 @@ export default function HomePage() {
                 <div className="2xl:col-span-5">
                   <SplitTestPanel
                     splitTests={splitTests}
+                    creatives={creatives}
+                    sbStructure={sbStructure}
                     keywordPerformance={keywordPerformance}
                     keywordMismatches={keywordMismatches}
                     onRefresh={loadAll}
@@ -283,6 +293,8 @@ export default function HomePage() {
           {activeTab === "split-tests" && (
             <SplitTestPanel
               splitTests={splitTests}
+              creatives={creatives}
+              sbStructure={sbStructure}
               keywordPerformance={keywordPerformance}
               keywordMismatches={keywordMismatches}
               onRefresh={loadAll}
@@ -302,6 +314,7 @@ export default function HomePage() {
 
       <AdAnalysisModal
         ad={inspectedAd}
+        assets={assets}
         onClose={() => setInspectedAd(null)}
         onGenerateUpgrade={handleGenerateUpgradeFromAd}
       />

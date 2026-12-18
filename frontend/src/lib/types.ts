@@ -125,6 +125,24 @@ export interface AdAnalysis {
   sp_video_brief: string;
 }
 
+export interface AdChatAssetMatch {
+  asset_id: string;
+  title: string;
+  asset_type: string;
+  file_url: string;
+  why_use: string;
+}
+
+export interface AdChatResponse {
+  ad_id: string;
+  provider_used: string;
+  answer: string;
+  matched_assets: AdChatAssetMatch[];
+  recommended_creatives: string[];
+  recommended_format: "Sponsored Brand" | "Sponsored Brands Video" | "Sponsored Products Video" | string;
+  reengineer_brief: string;
+}
+
 export interface BrandAsset {
   id: string;
   title: string;
@@ -221,6 +239,59 @@ export interface StrategistResponse {
   answer: string;
   recommended_next_tests: string[];
   creative_drivers: string[];
+}
+
+export interface SbAdNode {
+  ad_id: string;
+  creative_id?: string | null;
+  variant_label: string;
+  headline: string;
+  ad_format: string;
+  custom_image_asset_id: string;
+  moderation_status: "APPROVED" | "PENDING_REVIEW" | "REJECTED" | string;
+  state: "ENABLED" | "PAUSED" | string;
+  impressions: number;
+  ctr: number;
+  cvr: number;
+  roas: number;
+}
+
+export interface SbAdGroupNode {
+  ad_group_id: string;
+  name: string;
+  state: string;
+  active_keywords_count: number;
+  ads: SbAdNode[];
+}
+
+export interface SbCampaignAudit {
+  campaign_id: string;
+  campaign_name: string;
+  api_version: "v4" | "v3_legacy" | string;
+  is_v4_split_test_ready: boolean;
+  goal: string;
+  daily_budget: number;
+  ad_groups: SbAdGroupNode[];
+  audit_notes: string[];
+}
+
+export interface SplitTestComment {
+  id: string;
+  split_test_id: string;
+  author_name: string;
+  author_role: "brand" | "agency" | "ai_strategist" | string;
+  body: string;
+  action_tag: "note" | "scale_winner" | "pause_loser" | "iterate" | "uploaded_variant" | string;
+  created_at: string;
+}
+
+export interface SplitTestUploadCreativeResponse {
+  split_test: SplitTest;
+  amazon_ad_id: string;
+  asset_library_id: string;
+  moderation_status: string;
+  push_job_id: string;
+  message: string;
 }
 
 export interface KeywordPerformance {

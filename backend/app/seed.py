@@ -12,6 +12,7 @@ from app.models import (
     KeywordCreativePerformance,
     ScrapedAd,
     SplitTest,
+    SplitTestComment,
     ThreadMessage,
     WorkspaceState,
 )
@@ -565,7 +566,7 @@ def seed_database(db: Session) -> None:
                 thread_id=thread.id,
                 author_name="Maya Lin (Everleaf Brand)",
                 author_role="brand",
-                body="Awesome, thanks for the quick substantiation check. Approved to push via DataDoe into our Exact Match SB split test against Variant A!",
+                body="Awesome, thanks for the quick substantiation check. Approved to push into our Exact Match Sponsored Brands v4 split test against Variant A!",
                 decision_tag="approved",
             ),
         ]
@@ -591,6 +592,32 @@ def seed_database(db: Session) -> None:
             confidence_level=95,
         )
         db.add(split_test)
+        db.flush()
+
+        split_comments = [
+            SplitTestComment(
+                split_test_id=split_test.id,
+                author_name="Devon Brooks (Northstar Agency)",
+                author_role="agency",
+                body="Uploaded both Variant A (Studio Pack) and Variant B (Ridge Hiker) into SB v4 ad group adg_sb_v4_exact_01 so both ads share identical exact-match bids and budgets.",
+                action_tag="uploaded_variant",
+            ),
+            SplitTestComment(
+                split_test_id=split_test.id,
+                author_name="Maya Lin (Everleaf Brand)",
+                author_role="brand",
+                body="Variant B is already +38% CTR (0.58% vs 0.42%) and 6.18x ROAS after 43k impressions. Let's pause Variant A once we lock our next commuter challenger creative.",
+                action_tag="scale_winner",
+            ),
+            SplitTestComment(
+                split_test_id=split_test.id,
+                author_name="AdFlight Strategist",
+                author_role="ai_strategist",
+                body="95% confidence reached on SB v4 adId-level reporting (creativeType=all). Next test: re-engineer a Work Commute lifestyle image and push it into Variant A slot.",
+                action_tag="iterate",
+            ),
+        ]
+        db.add_all(split_comments)
         db.commit()
 
     if db.query(KeywordCreativePerformance).count() == 0:

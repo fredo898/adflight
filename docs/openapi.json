@@ -216,6 +216,58 @@
         }
       }
     },
+    "/api/v1/ads/{ad_id}/chat": {
+      "post": {
+        "tags": [
+          "Ads Discovery Library"
+        ],
+        "summary": "Talk directly to a Sponsored Ad while referencing your uploaded Asset Library to plan & re-engineer a winning creative",
+        "operationId": "chat_with_sponsored_ad_api_v1_ads__ad_id__chat_post",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ad Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdChatResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ads/scrape": {
       "post": {
         "tags": [
@@ -1155,6 +1207,179 @@
         }
       }
     },
+    "/api/v1/split-tests/sb-structure": {
+      "get": {
+        "tags": [
+          "Split Testing & AI Strategist"
+        ],
+        "summary": "Audit Sponsored Brands (SB v4 vs legacy v3) campaign -> ad group -> ad split-test hierarchy",
+        "operationId": "audit_sb_campaign_structure_api_v1_split_tests_sb_structure_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SbCampaignAuditOut"
+                  },
+                  "type": "array",
+                  "title": "Response Audit Sb Campaign Structure Api V1 Split Tests Sb Structure Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/split-tests/{test_id}/upload-creative": {
+      "post": {
+        "tags": [
+          "Split Testing & AI Strategist"
+        ],
+        "summary": "Upload and attach an AI Studio creative directly into a Sponsored Brands v4 split test ad group",
+        "operationId": "upload_creative_into_split_test_api_v1_split_tests__test_id__upload_creative_post",
+        "parameters": [
+          {
+            "name": "test_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Test Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitTestUploadCreativeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitTestUploadCreativeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/split-tests/{test_id}/comments": {
+      "get": {
+        "tags": [
+          "Split Testing & AI Strategist"
+        ],
+        "summary": "List in-test Brand/Agency discussion messages for a Sponsored Brands split test",
+        "operationId": "list_split_test_comments_api_v1_split_tests__test_id__comments_get",
+        "parameters": [
+          {
+            "name": "test_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Test Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SplitTestCommentOut"
+                  },
+                  "title": "Response List Split Test Comments Api V1 Split Tests  Test Id  Comments Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Split Testing & AI Strategist"
+        ],
+        "summary": "Post a comment or test decision (scale winner / pause loser / iterate) directly inside a split test",
+        "operationId": "add_split_test_comment_api_v1_split_tests__test_id__comments_post",
+        "parameters": [
+          {
+            "name": "test_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Test Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitTestCommentCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SplitTestCommentOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/split-tests/{test_id}/sync": {
       "post": {
         "tags": [
@@ -1555,6 +1780,120 @@
           "sp_video_brief"
         ],
         "title": "AdAnalysisOut"
+      },
+      "AdChatAssetMatch": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "asset_type": {
+            "type": "string",
+            "title": "Asset Type"
+          },
+          "file_url": {
+            "type": "string",
+            "title": "File Url"
+          },
+          "why_use": {
+            "type": "string",
+            "title": "Why Use"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "title",
+          "asset_type",
+          "file_url",
+          "why_use"
+        ],
+        "title": "AdChatAssetMatch"
+      },
+      "AdChatRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Question",
+            "examples": [
+              "Which of our uploaded brand assets should we combine to beat this ad?"
+            ]
+          },
+          "asset_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Asset Ids",
+            "description": "Optional subset of Asset Library IDs to reference. Uses full Asset Library when empty."
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AdChatRequest"
+      },
+      "AdChatResponse": {
+        "properties": {
+          "ad_id": {
+            "type": "string",
+            "title": "Ad Id"
+          },
+          "provider_used": {
+            "type": "string",
+            "title": "Provider Used"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "matched_assets": {
+            "items": {
+              "$ref": "#/components/schemas/AdChatAssetMatch"
+            },
+            "type": "array",
+            "title": "Matched Assets"
+          },
+          "recommended_creatives": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recommended Creatives"
+          },
+          "recommended_format": {
+            "type": "string",
+            "enum": [
+              "Sponsored Brand",
+              "Sponsored Display",
+              "Sponsored Products",
+              "Sponsored Brands Video",
+              "Sponsored Products Video"
+            ],
+            "title": "Recommended Format"
+          },
+          "reengineer_brief": {
+            "type": "string",
+            "title": "Reengineer Brief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_id",
+          "provider_used",
+          "answer",
+          "matched_assets",
+          "recommended_creatives",
+          "recommended_format",
+          "reengineer_brief"
+        ],
+        "title": "AdChatResponse"
       },
       "AmazonConnectionStatusOut": {
         "properties": {
@@ -3187,6 +3526,189 @@
         "title": "RawApifyItem",
         "description": "Flexible representation of raw JSON items returned from Amazon search discovery."
       },
+      "SbAdGroupNode": {
+        "properties": {
+          "ad_group_id": {
+            "type": "string",
+            "title": "Ad Group Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ENABLED",
+              "PAUSED"
+            ],
+            "title": "State",
+            "default": "ENABLED"
+          },
+          "active_keywords_count": {
+            "type": "integer",
+            "title": "Active Keywords Count",
+            "default": 12
+          },
+          "ads": {
+            "items": {
+              "$ref": "#/components/schemas/SbAdNode"
+            },
+            "type": "array",
+            "title": "Ads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_group_id",
+          "name"
+        ],
+        "title": "SbAdGroupNode"
+      },
+      "SbAdNode": {
+        "properties": {
+          "ad_id": {
+            "type": "string",
+            "title": "Ad Id"
+          },
+          "creative_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creative Id"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "ad_format": {
+            "type": "string",
+            "enum": [
+              "PRODUCT_COLLECTION",
+              "BRAND_VIDEO",
+              "STORE_SPOTLIGHT"
+            ],
+            "title": "Ad Format",
+            "default": "PRODUCT_COLLECTION"
+          },
+          "custom_image_asset_id": {
+            "type": "string",
+            "title": "Custom Image Asset Id"
+          },
+          "moderation_status": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "PENDING_REVIEW",
+              "REJECTED"
+            ],
+            "title": "Moderation Status",
+            "default": "APPROVED"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ENABLED",
+              "PAUSED"
+            ],
+            "title": "State",
+            "default": "ENABLED"
+          },
+          "impressions": {
+            "type": "integer",
+            "title": "Impressions",
+            "default": 0
+          },
+          "ctr": {
+            "type": "number",
+            "title": "Ctr",
+            "default": 0.0
+          },
+          "cvr": {
+            "type": "number",
+            "title": "Cvr",
+            "default": 0.0
+          },
+          "roas": {
+            "type": "number",
+            "title": "Roas",
+            "default": 0.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_id",
+          "variant_label",
+          "headline",
+          "custom_image_asset_id"
+        ],
+        "title": "SbAdNode"
+      },
+      "SbCampaignAuditOut": {
+        "properties": {
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "campaign_name": {
+            "type": "string",
+            "title": "Campaign Name"
+          },
+          "api_version": {
+            "type": "string",
+            "enum": [
+              "v4",
+              "v3_legacy"
+            ],
+            "title": "Api Version",
+            "default": "v4"
+          },
+          "is_v4_split_test_ready": {
+            "type": "boolean",
+            "title": "Is V4 Split Test Ready",
+            "default": true
+          },
+          "goal": {
+            "type": "string",
+            "title": "Goal",
+            "default": "DRIVE_PAGE_VISITS"
+          },
+          "daily_budget": {
+            "type": "number",
+            "title": "Daily Budget",
+            "default": 150.0
+          },
+          "ad_groups": {
+            "items": {
+              "$ref": "#/components/schemas/SbAdGroupNode"
+            },
+            "type": "array",
+            "title": "Ad Groups"
+          },
+          "audit_notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Audit Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campaign_id",
+          "campaign_name"
+        ],
+        "title": "SbCampaignAuditOut"
+      },
       "ScrapedAdOut": {
         "properties": {
           "id": {
@@ -3392,6 +3914,94 @@
         ],
         "title": "SpVideoFeatureSlot"
       },
+      "SplitTestCommentCreate": {
+        "properties": {
+          "author_name": {
+            "type": "string",
+            "title": "Author Name",
+            "examples": [
+              "Maya Lin (Everleaf Brand)"
+            ]
+          },
+          "author_role": {
+            "type": "string",
+            "enum": [
+              "brand",
+              "agency",
+              "ai_strategist"
+            ],
+            "title": "Author Role",
+            "default": "brand"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Body"
+          },
+          "action_tag": {
+            "type": "string",
+            "enum": [
+              "note",
+              "scale_winner",
+              "pause_loser",
+              "iterate",
+              "uploaded_variant"
+            ],
+            "title": "Action Tag",
+            "default": "note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "author_name",
+          "body"
+        ],
+        "title": "SplitTestCommentCreate"
+      },
+      "SplitTestCommentOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "split_test_id": {
+            "type": "string",
+            "title": "Split Test Id"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name"
+          },
+          "author_role": {
+            "type": "string",
+            "title": "Author Role"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "action_tag": {
+            "type": "string",
+            "title": "Action Tag"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "split_test_id",
+          "author_name",
+          "author_role",
+          "body",
+          "action_tag",
+          "created_at"
+        ],
+        "title": "SplitTestCommentOut"
+      },
       "SplitTestCreate": {
         "properties": {
           "name": {
@@ -3487,6 +4097,75 @@
           "last_synced_at"
         ],
         "title": "SplitTestOut"
+      },
+      "SplitTestUploadCreativeRequest": {
+        "properties": {
+          "creative_id": {
+            "type": "string",
+            "title": "Creative Id"
+          },
+          "target_slot": {
+            "type": "string",
+            "enum": [
+              "variant_a",
+              "variant_b"
+            ],
+            "title": "Target Slot",
+            "default": "variant_b"
+          },
+          "ad_group_id": {
+            "type": "string",
+            "title": "Ad Group Id",
+            "default": "adg_sb_v4_exact_01"
+          },
+          "author_name": {
+            "type": "string",
+            "title": "Author Name",
+            "default": "Devon Brooks (Agency)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "creative_id"
+        ],
+        "title": "SplitTestUploadCreativeRequest"
+      },
+      "SplitTestUploadCreativeResponse": {
+        "properties": {
+          "split_test": {
+            "$ref": "#/components/schemas/SplitTestOut"
+          },
+          "amazon_ad_id": {
+            "type": "string",
+            "title": "Amazon Ad Id"
+          },
+          "asset_library_id": {
+            "type": "string",
+            "title": "Asset Library Id"
+          },
+          "moderation_status": {
+            "type": "string",
+            "title": "Moderation Status"
+          },
+          "push_job_id": {
+            "type": "string",
+            "title": "Push Job Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "split_test",
+          "amazon_ad_id",
+          "asset_library_id",
+          "moderation_status",
+          "push_job_id",
+          "message"
+        ],
+        "title": "SplitTestUploadCreativeResponse"
       },
       "StrategistChatRequest": {
         "properties": {

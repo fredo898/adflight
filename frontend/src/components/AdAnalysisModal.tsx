@@ -10,8 +10,11 @@ import {
   Eye,
   ExternalLink,
   Film,
+  FolderOpen,
   Loader2,
+  MessageSquare,
   Play,
+  Send,
   ShieldCheck,
   Sparkles,
   Star,
@@ -20,37 +23,62 @@ import {
   X,
 } from "lucide-react";
 import { api, resolveMediaUrl } from "@/lib/api";
-import type { AdAnalysis, ScrapedAd } from "@/lib/types";
+import type { AdAnalysis, AdChatResponse, BrandAsset, ScrapedAd } from "@/lib/types";
 
 interface AdAnalysisModalProps {
   ad: ScrapedAd | null;
+  assets?: BrandAsset[];
   onClose: () => void;
   onGenerateUpgrade: (
     ad: ScrapedAd,
     brief: string,
-    targetFormat: "Sponsored Brand" | "Sponsored Brands Video" | "Sponsored Products Video"
+    targetFormat: "Sponsored Brand" | "Sponsored Brands Video" | "Sponsored Products Video",
+    matchedAssetIds?: string[]
   ) => void;
 }
 
-export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisModalProps) {
+export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }: AdAnalysisModalProps) {
   const [analysis, setAnalysis] = useState<AdAnalysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [scanningAi, setScanningAi] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [chatQuestion, setChatQuestion] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatReply, setChatReply] = useState<AdChatResponse | null>(null);
 
   useEffect(() => {
     if (!ad) {
       setAnalysis(null);
+      setChatReply(null);
+      setChatQuestion("");
       return;
     }
     setLoading(true);
     setError(null);
+    setChatReply(null);
     api
       .getAdAnalysis(ad.id)
       .then((data) => setAnalysis(data))
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load analysis"))
       .finally(() => setLoading(false));
   }, [ad]);
+
+  async function handleChatWithAd(customQuestion?: string) {
+    if (!ad) return;
+    const q = (customQuestion ?? chatQuestion).trim();
+    if (!q) return;
+    setChatLoading(true);
+    setError(null);
+    try {
+      const reply = await api.chatWithAd(ad.id, { question: q });
+      setChatReply(reply);
+      if (!customQuestion) setChatQuestion("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to chat with this ad");
+    } finally {
+      setChatLoading(false);
+    }
+  }
 
   async function handleRunLiveVideoAi() {
     if (!ad) return;
@@ -468,6 +496,132 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                     ))}
                   </div>
                 </div>
+              </div>
+
+              {/* INTERACTIVE TALK TO THIS SPONSORED AD + ASSET LIBRARY MATCHING */}
+              <div className="bg-white rounded-2xl border-2 border-[#0A5C36]/30 p-5 space-y-3.5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-[#0A5C36] text-white flex items-center justify-center shrink-0">
+                      <MessageSquare className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#063B23]">
+                        Talk to This Sponsored Ad &amp; Re-Engineer with Your Asset Library
+                      </h3>
+                      <p className="text-[11px] text-[#55665D]">
+                        Ask how to beat {ad.brand_name} using your uploaded brand photos &amp; videos, then push 1-click to AI Studio.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#EDF5F0] text-[#063B23]">
+                    <FolderOpen className="w-3.5 h-3.5 text-[#0A5C36]" />
+                    {assets.length} Brand Assets Connected
+                  </span>
+                </div>
+
+                {/* Quick Prompt Chips */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    "Which of our uploaded brand assets should we pair to beat this ad?",
+                    "How should we re-engineer this into a Sponsored Brand banner for an SB v4 split test?",
+                    "Turn this into 3 silent Sponsored Products feature videos using our assets",
+                  ].map((promptText, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => handleChatWithAd(promptText)}
+                      disabled={chatLoading}
+                      className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#F1F6F3] hover:bg-[#0A5C36] hover:text-white text-[#063B23] border border-[#CFE0D4] transition-colors cursor-pointer disabled:opacity-60"
+                    >
+                      {promptText}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Chat Input */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleChatWithAd();
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    value={chatQuestion}
+                    onChange={(e) => setChatQuestion(e.target.value)}
+                    placeholder={`Ask about ${ad.brand_name}'s creative hook, your Asset Library matches, or what to test next...`}
+                    className="flex-1 min-w-0 rounded-xl border border-[#CFD8D0] bg-[#FAFBF9] px-3.5 py-2 text-xs text-[#1C2421] focus:outline-none focus:ring-2 focus:ring-[#0A5C36]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={chatLoading}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A5C36] hover:bg-[#063B23] text-white text-xs font-bold cursor-pointer disabled:opacity-60 shrink-0"
+                  >
+                    {chatLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    Ask Ad
+                  </button>
+                </form>
+
+                {/* Conversational Reply + Matched Brand Assets + 1-Click Re-Engineer Button */}
+                {chatReply && (
+                  <div className="rounded-xl bg-[#F4F8F5] border border-[#C6DDCE] p-4 space-y-3">
+                    <p className="text-xs text-[#1C2421] leading-relaxed">{chatReply.answer}</p>
+
+                    {chatReply.matched_assets.length > 0 && (
+                      <div className="space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-[#063B23]">
+                          Matched Assets from Your Asset Library
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          {chatReply.matched_assets.map((m) => (
+                            <div
+                              key={m.asset_id}
+                              className="flex items-center gap-2.5 rounded-lg bg-white border border-[#DCE6DF] p-2 min-w-0"
+                            >
+                              <img
+                                src={resolveMediaUrl(m.file_url)}
+                                alt={m.title}
+                                className="w-10 h-10 rounded object-cover border border-[#E5EBE5] shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-[11px] font-bold text-[#1C2421] truncate">{m.title}</div>
+                                <div className="text-[10px] text-[#55665D] line-clamp-2">{m.why_use}</div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#D7E6DC]">
+                      <span className="text-[11px] text-[#3B4E44]">
+                        Recommended Format: <strong>{chatReply.recommended_format}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const fmt =
+                            chatReply.recommended_format === "Sponsored Brands Video" ||
+                            chatReply.recommended_format === "Sponsored Products Video"
+                              ? chatReply.recommended_format
+                              : "Sponsored Brand";
+                          onGenerateUpgrade(
+                            ad,
+                            chatReply.reengineer_brief,
+                            fmt,
+                            chatReply.matched_assets.map((a) => a.asset_id)
+                          );
+                          onClose();
+                        }}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#063B23] hover:bg-[#0A5C36] text-white text-xs font-bold cursor-pointer shadow-xs"
+                      >
+                        <Wand2 className="w-3.5 h-3.5" />
+                        Re-Engineer Creative ({chatReply.recommended_format})
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}

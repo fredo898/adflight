@@ -203,6 +203,32 @@ class SplitTest(Base):
     last_synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
+    comments: Mapped[list["SplitTestComment"]] = relationship(
+        back_populates="split_test",
+        cascade="all, delete-orphan",
+        order_by="SplitTestComment.created_at",
+    )
+
+
+class SplitTestComment(Base):
+    """In-test collaborative discussion message anchored to a Sponsored Brands split test."""
+
+    __tablename__ = "split_test_comments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    split_test_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("split_tests.id", ondelete="CASCADE"), index=True
+    )
+    author_name: Mapped[str] = mapped_column(String(120))
+    author_role: Mapped[str] = mapped_column(String(32), default="brand")  # brand | agency | ai_strategist
+    body: Mapped[str] = mapped_column(Text)
+    action_tag: Mapped[str] = mapped_column(
+        String(40), default="note"
+    )  # note | scale_winner | pause_loser | iterate | uploaded_variant
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    split_test: Mapped["SplitTest"] = relationship(back_populates="comments")
+
 
 class DataDoePushLog(Base):
     """Audit log of creative uploads pushed to Amazon Ads via backend connector."""

@@ -229,6 +229,54 @@ def test_full_creative_pipeline():
         assert strat.status_code == 200
         assert len(strat.json()["creative_drivers"]) >= 2
 
+        # 9. Talk to the Sponsored Ad (combining Ads Library + Asset Library -> Re-Engineer Brief)
+        ad_chat = client.post(
+            f"/api/v1/ads/{ad['id']}/chat",
+            json={"question": "Which of our brand assets should we pair to beat this ad with a Sponsored Brand banner?"},
+        )
+        assert ad_chat.status_code == 200
+        chat_data = ad_chat.json()
+        assert len(chat_data["matched_assets"]) >= 1
+        assert len(chat_data["reengineer_brief"]) > 20
+        assert chat_data["recommended_format"] == "Sponsored Brand"
+
+        # 10. SB v4 Campaign Structure Audit (v4 multi-ad ready vs legacy v3)
+        sb_struct = client.get("/api/v1/split-tests/sb-structure")
+        assert sb_struct.status_code == 200
+        struct_data = sb_struct.json()
+        assert any(c["api_version"] == "v4" and c["is_v4_split_test_ready"] for c in struct_data)
+        assert any(c["api_version"] == "v3_legacy" and not c["is_v4_split_test_ready"] for c in struct_data)
+
+        # 11. In-Test Split-Test Discussion Thread + 1-Click Upload Creative into SB v4 Test
+        comments_before = client.get(f"/api/v1/split-tests/{split_id}/comments")
+        assert comments_before.status_code == 200
+        assert len(comments_before.json()) >= 2
+
+        posted_comment = client.post(
+            f"/api/v1/split-tests/{split_id}/comments",
+            json={
+                "author_name": "Maya Lin (Brand)",
+                "author_role": "brand",
+                "body": "Let's swap Variant A with our new challenger creative and run for 14 days.",
+                "action_tag": "iterate",
+            },
+        )
+        assert posted_comment.status_code == 200
+        assert posted_comment.json()["action_tag"] == "iterate"
+
+        uploaded_to_test = client.post(
+            f"/api/v1/split-tests/{split_id}/upload-creative",
+            json={
+                "creative_id": creative_id,
+                "target_slot": "variant_a",
+                "ad_group_id": "adg_sb_v4_exact_01",
+            },
+        )
+        assert uploaded_to_test.status_code == 200
+        up_data = uploaded_to_test.json()
+        assert up_data["split_test"]["variant_a"]["variant_id"] == creative_id
+        assert up_data["moderation_status"] == "PENDING_REVIEW"
+
     from app.database import engine
 
     engine.dispose()

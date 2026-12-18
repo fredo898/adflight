@@ -1,5 +1,6 @@
 import type {
   AdAnalysis,
+  AdChatResponse,
   AdSearchIngestResult,
   AmazonConnectionStatus,
   AmazonPushLog,
@@ -9,8 +10,11 @@ import type {
   KeywordMismatchOpportunity,
   KeywordPerformance,
   McpToolInfo,
+  SbCampaignAudit,
   ScrapedAd,
   SplitTest,
+  SplitTestComment,
+  SplitTestUploadCreativeResponse,
   StrategistResponse,
   ThreadMessage,
   WorkspaceOverview,
@@ -83,6 +87,11 @@ export const api = {
   getAdAnalysis: (adId: string) => request<AdAnalysis>(`/api/v1/ads/${adId}/analysis`),
   runVideoAiScan: (adId: string) =>
     request<AdAnalysis>(`/api/v1/ads/${adId}/video-ai-analyze`, { method: "POST" }),
+  chatWithAd: (adId: string, payload: { question: string; asset_ids?: string[] }) =>
+    request<AdChatResponse>(`/api/v1/ads/${adId}/chat`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   // Asset Library
   listAssets: () => request<BrandAsset[]>("/api/v1/assets"),
@@ -188,6 +197,35 @@ export const api = {
   listKeywordMismatches: () =>
     request<KeywordMismatchOpportunity[]>("/api/v1/performance/mismatches"),
   listSplitTests: () => request<SplitTest[]>("/api/v1/split-tests"),
+  getSbStructure: () => request<SbCampaignAudit[]>("/api/v1/split-tests/sb-structure"),
+  uploadCreativeToSplitTest: (
+    testId: string,
+    payload: {
+      creative_id: string;
+      target_slot: "variant_a" | "variant_b";
+      ad_group_id?: string;
+      author_name?: string;
+    }
+  ) =>
+    request<SplitTestUploadCreativeResponse>(`/api/v1/split-tests/${testId}/upload-creative`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  listSplitTestComments: (testId: string) =>
+    request<SplitTestComment[]>(`/api/v1/split-tests/${testId}/comments`),
+  addSplitTestComment: (
+    testId: string,
+    payload: {
+      author_name: string;
+      author_role: "brand" | "agency" | "ai_strategist";
+      body: string;
+      action_tag: "note" | "scale_winner" | "pause_loser" | "iterate" | "uploaded_variant";
+    }
+  ) =>
+    request<SplitTestComment>(`/api/v1/split-tests/${testId}/comments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   syncSplitTest: (testId: string) =>
     request<SplitTest>(`/api/v1/split-tests/${testId}/sync`, {
       method: "POST",
