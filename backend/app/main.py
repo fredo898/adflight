@@ -17,11 +17,12 @@ from app.models import (
     CreativeThread,
     CreativeVariant,
     DataDoePushLog,
+    KeywordCreativePerformance,
     ScrapedAd,
     SplitTest,
     WorkspaceState,
 )
-from app.routers import ads, assets, datadoe, discussions, split_tests, studio
+from app.routers import ads, assets, datadoe, discussions, mcp, performance, reviews, split_tests, studio
 from app.schemas import WorkspaceOverview
 from app.seed import seed_database
 
@@ -44,12 +45,12 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    summary="Open-source Amazon Sponsored Ads creative research, generation, review & DataDoe publishing API.",
+    summary="Open-source Amazon Sponsored Ads creative intelligence, review, MCP & publishing API.",
     description=(
-        "AdFlight ingests and cleans Amazon Sponsored Ads via Apify, organizes brand/agency creative assets, "
-        "generates policy-aware ad variants via pluggable AI models (Gemini, OpenAI, Mock), enables "
-        "in-depth Brand & Agency creative review threads with pinned annotations, and publishes approved "
-        "creatives to Amazon Ads through the DataDoe connector."
+        "AdFlight pulls and cleans Amazon Sponsored Ads search intelligence, organizes brand/agency creative assets, "
+        "generates policy-compliant ad variants, streamlines Approve/Not Approved reviews with shareable links for "
+        "Monday.com & Notion, exposes keyword-to-creative mismatch insights via MCP (/mcp), and pushes approved "
+        "creatives directly to Amazon Ads."
     ),
     license_info={"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
     lifespan=lifespan,
@@ -71,8 +72,11 @@ app.include_router(ads.router)
 app.include_router(assets.router)
 app.include_router(studio.router)
 app.include_router(discussions.router)
+app.include_router(reviews.router)
+app.include_router(performance.router)
 app.include_router(split_tests.router)
 app.include_router(datadoe.router)
+app.include_router(mcp.router)
 
 
 @app.get("/health", tags=["System"], summary="Health check")
@@ -93,14 +97,16 @@ def workspace_overview(db: Session = Depends(get_db)) -> WorkspaceOverview:
         ai_credits=state.ai_credits if state else 2450,
         plan_name=state.plan_name if state else "Agency Growth",
         active_ai_provider=settings.ai_default_provider,
-        datadoe_mode=settings.datadoe_mode,
+        amazon_connection_mode="sandbox" if settings.datadoe_mode == "mock" else "live",
         apify_configured=bool(settings.apify_api_token),
+        mcp_endpoint="/mcp",
         counts={
             "ads": db.query(ScrapedAd).count(),
             "assets": db.query(BrandAsset).count(),
             "creatives": db.query(CreativeVariant).count(),
             "discussions": db.query(CreativeThread).count(),
             "split_tests": db.query(SplitTest).count(),
-            "datadoe_pushes": db.query(DataDoePushLog).count(),
+            "amazon_pushes": db.query(DataDoePushLog).count(),
+            "keywords": db.query(KeywordCreativePerformance).count(),
         },
     )

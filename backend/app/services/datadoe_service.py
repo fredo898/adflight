@@ -185,13 +185,13 @@ async def push_creative_via_datadoe(
         return False, job_id, status, request_payload, data
 
     # Sandbox / Mock response mirroring DataDoe's async creative ingestion response
-    job_id = f"dd_job_{uuid4().hex[:10]}"
+    job_id = f"amzn_job_{uuid4().hex[:10]}"
     amazon_creative_id = f"amzn_sb_cr_{uuid4().hex[:8]}"
     response_payload = {
         "jobId": job_id,
         "amazonCreativeId": amazon_creative_id,
         "status": "accepted_for_moderation",
-        "delegatedVia": "DataDoe Sandbox",
+        "channel": "Amazon Ads Sandbox",
         "estimatedModerationMinutes": 15,
         "receivedAt": datetime.now(timezone.utc).isoformat(),
     }

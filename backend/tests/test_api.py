@@ -97,44 +97,40 @@ def test_full_creative_pipeline():
         assert len(gen_data["variants"]) == 2
         creative_id = gen_data["variants"][0]["id"]
 
-        # 6. Brand & Agency creative review thread + approval sync
-        thread = client.post(
-            "/api/v1/discussions",
-            json={
-                "creative_id": creative_id,
-                "title": "Headline & Logo Placement Review",
-                "topic": "Visual Hierarchy",
-                "initial_message": {
-                    "author_name": "Devon (Agency)",
-                    "author_role": "agency",
-                    "body": "Placed product left-aligned for mobile thumb readability.",
-                    "pin_x": 35.5,
-                    "pin_y": 52.0,
-                    "pin_label": "Product crop",
-                    "decision_tag": "note",
-                },
-            },
-        )
-        assert thread.status_code == 200
-        thread_id = thread.json()["id"]
+        # 6. Public Shareable Review Link (Approve / Not Approved)
+        share_token = gen_data["variants"][0]["share_token"]
+        pub_get = client.get(f"/api/v1/review/{share_token}")
+        assert pub_get.status_code == 200
+        assert pub_get.json()["id"] == creative_id
 
-        approve_msg = client.post(
-            f"/api/v1/discussions/{thread_id}/messages",
-            json={
-                "author_name": "Maya (Brand)",
-                "author_role": "brand",
-                "body": "Looks sharp — approved for DataDoe upload!",
-                "decision_tag": "approved",
-            },
+        pub_reject = client.post(
+            f"/api/v1/review/{share_token}/decision",
+            json={"decision": "not_approved", "reviewer_name": "Maya (Brand)", "reviewer_note": "Try school angle"},
         )
-        assert approve_msg.status_code == 200
+        assert pub_reject.status_code == 200
+        assert pub_reject.json()["approval_status"] == "not_approved"
 
-        # 7. Publish approved creative via DataDoe connector (two-stage v4 payload)
+        # Rejected creative blocked from pushing when require_approval=True
+        blocked = client.post(
+            "/api/v1/amazon/publish",
+            json={"creative_id": creative_id, "campaign_id": "cmp_bottle_school_01", "require_approval": True},
+        )
+        assert blocked.status_code == 409
+
+        # Approve via share link -> now publish succeeds
+        pub_approve = client.post(
+            f"/api/v1/review/{share_token}/decision",
+            json={"decision": "approved", "reviewer_name": "Maya (Brand)"},
+        )
+        assert pub_approve.status_code == 200
+        assert pub_approve.json()["approval_status"] == "approved"
+
+        # 7. Publish approved creative to Amazon Ads (white-labeled route)
         publish = client.post(
-            "/api/v1/datadoe/publish",
+            "/api/v1/amazon/publish",
             json={
                 "creative_id": creative_id,
-                "campaign_id": "dd_cmp_test_01",
+                "campaign_id": "cmp_bottle_school_01",
                 "require_approval": True,
             },
         )
@@ -143,6 +139,29 @@ def test_full_creative_pipeline():
         assert pub_data["status"] == "accepted_for_moderation"
         assert "stage1_assetLibraryRegistration" in pub_data["request_payload"]
         assert "stage2_amazonAdsMutation" in pub_data["request_payload"]
+
+        # 7a. Keyword-to-Creative mismatch detection (Water Bottle Travel vs School)
+        mismatches = client.get("/api/v1/performance/mismatches")
+        assert mismatches.status_code == 200
+        clusters = [m["keyword_cluster"] for m in mismatches.json()]
+        assert "School" in clusters
+
+        # 7a2. AdFlight MCP JSON-RPC Server (/mcp)
+        mcp_list = client.post("/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        assert mcp_list.status_code == 200
+        assert len(mcp_list.json()["result"]["tools"]) >= 6
+
+        mcp_call = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "tools/call",
+                "params": {"name": "find_keyword_creative_mismatches", "arguments": {}},
+            },
+        )
+        assert mcp_call.status_code == 200
+        assert "School" in mcp_call.json()["result"]["content"][0]["text"]
 
         # 7b. Amazon Creative Guidelines & Pre-Moderation Compliance Gate
         guidelines = client.get("/api/v1/studio/amazon-guidelines")
@@ -180,7 +199,7 @@ def test_full_creative_pipeline():
         assert len(tests) >= 1
         split_id = tests[0]["id"]
 
-        synced = client.post(f"/api/v1/split-tests/{split_id}/sync-datadoe")
+        synced = client.post(f"/api/v1/split-tests/{split_id}/sync")
         assert synced.status_code == 200
 
         strat = client.post(

@@ -37,7 +37,7 @@ export function AdsLibraryPanel({
 }: AdsLibraryPanelProps) {
   const [activeType, setActiveType] = useState<string>("All");
   const [searchText, setSearchText] = useState("");
-  const [scrapeKeyword, setScrapeKeyword] = useState("eco-friendly trail backpack");
+  const [scrapeKeyword, setScrapeKeyword] = useState("insulated travel water bottle");
   const [marketplace, setMarketplace] = useState("US");
   const [scraping, setScraping] = useState(false);
   const [scrapeMessage, setScrapeMessage] = useState<string | null>(null);
@@ -55,24 +55,24 @@ export function AdsLibraryPanel({
 
   const visibleAds = compact ? filteredAds.slice(0, 3) : filteredAds;
 
-  async function handleRunApify(e: React.FormEvent) {
+  async function handlePullAds(e: React.FormEvent) {
     e.preventDefault();
     if (!scrapeKeyword.trim()) return;
     setScraping(true);
     setScrapeMessage(null);
     try {
-      const res = await api.runApifyScrape({
+      const res = await api.runAdSearch({
         search_keyword: scrapeKeyword.trim(),
         marketplace,
         max_items: 4,
         use_live_apify: false,
       });
       setScrapeMessage(
-        `Apify run ${res.run_id} (${res.mode}): cleaned & added ${res.cleaned_inserted_count} ads (${res.duplicates_skipped} duplicates skipped).`
+        `Search sync complete: cleaned & added ${res.cleaned_inserted_count} Amazon ads (${res.duplicates_skipped} duplicates skipped).`
       );
       await onRefresh();
     } catch (err) {
-      setScrapeMessage(err instanceof Error ? err.message : "Scrape failed");
+      setScrapeMessage(err instanceof Error ? err.message : "Search sync failed");
     } finally {
       setScraping(false);
     }
@@ -80,7 +80,7 @@ export function AdsLibraryPanel({
 
   return (
     <section className="bg-[#FDFBF7] rounded-2xl border border-[#D9DFD7] shadow-sm overflow-hidden flex flex-col">
-      {/* Forest Green Header Bar matching mockup */}
+      {/* Forest Green Header Bar */}
       <div className="bg-[#063B23] text-[#F8F6F0] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-[#A8D5BA]" />
@@ -88,7 +88,7 @@ export function AdsLibraryPanel({
             1) Ads Library
           </h2>
           <span className="text-[11px] bg-white/10 text-[#C8DDD0] px-2 py-0.5 rounded-full">
-            Apify Cleaned
+            Live Ad Discovery
           </span>
         </div>
         <button
@@ -96,14 +96,14 @@ export function AdsLibraryPanel({
           className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#137A4B] hover:bg-[#0A5C36] text-white transition-colors cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${scraping ? "animate-spin" : ""}`} />
-          Pull Apify Search
+          Pull Amazon Search
         </button>
       </div>
 
-      {/* Expandable Apify Scraper Drawer */}
+      {/* Expandable Search Discovery Drawer */}
       {showScrapeForm && (
         <form
-          onSubmit={handleRunApify}
+          onSubmit={handlePullAds}
           className="bg-[#F2EFE7] border-b border-[#D9DFD7] px-4 py-3 flex flex-wrap items-center gap-2.5"
         >
           <div className="flex-1 min-w-[200px]">
@@ -111,7 +111,7 @@ export function AdsLibraryPanel({
               type="text"
               value={scrapeKeyword}
               onChange={(e) => setScrapeKeyword(e.target.value)}
-              placeholder="Amazon search keyword (e.g. waterproof hiking boots)"
+              placeholder="Amazon search keyword (e.g. school water bottle)"
               className="w-full px-3 py-1.5 text-sm rounded-lg border border-[#C6D1C8] bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]"
             />
           </div>
@@ -131,7 +131,7 @@ export function AdsLibraryPanel({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A5C36] hover:bg-[#063B23] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-            Scrape &amp; Clean
+            Pull &amp; Clean Ads
           </button>
           {scrapeMessage && (
             <div className="w-full text-xs text-[#0A5C36] font-medium flex items-center gap-1.5">

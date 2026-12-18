@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "AdFlight — Amazon Sponsored Ads Creative Platform",
   description:
-    "Open-source Amazon Sponsored Ads creative studio powered by Apify ad intelligence, pluggable AI generation, Brand & Agency review threads, and DataDoe publishing.",
+    "Open-source Amazon Sponsored Ads creative studio with live ad discovery, keyword-to-creative MCP insights, shareable brand approval links, and direct Amazon Ads publishing.",
 };
 
 export default function RootLayout({

@@ -4,10 +4,10 @@ import React from "react";
 import {
   BarChart3,
   BookOpen,
+  CheckSquare,
   Code2,
   FolderKanban,
   LayoutGrid,
-  MessageSquareText,
   Sparkles,
   Sprout,
 } from "lucide-react";
@@ -30,9 +30,9 @@ const NAV_ITEMS: {
   { id: "ads", label: "1. Ads Library", badgeKey: "ads", icon: BookOpen },
   { id: "assets", label: "2. Asset Library", badgeKey: "assets", icon: FolderKanban },
   { id: "studio", label: "3. AI Studio", badgeKey: "creatives", icon: Sparkles },
-  { id: "discussions", label: "Creative Reviews", badgeKey: "discussions", icon: MessageSquareText },
-  { id: "split-tests", label: "4. Split Tests", badgeKey: "split_tests", icon: BarChart3 },
-  { id: "api", label: "Open API & DataDoe", icon: Code2 },
+  { id: "discussions", label: "Approvals & Links", badgeKey: "creatives", icon: CheckSquare },
+  { id: "split-tests", label: "4. Keywords & Tests", badgeKey: "keywords", icon: BarChart3 },
+  { id: "api", label: "Open API & MCP", icon: Code2 },
 ];
 
 export function Sidebar({ activeTab, onSelectTab, workspace }: SidebarProps) {
@@ -89,7 +89,7 @@ export function Sidebar({ activeTab, onSelectTab, workspace }: SidebarProps) {
         </nav>
       </div>
 
-      {/* AI Credit Balance Card — matching mockup */}
+      {/* AI Credit Balance Card */}
       <div className="p-4">
         <div className="bg-[#F8F6F0] text-[#1C2421] rounded-xl p-4 shadow-md border border-[#D9DFD7]">
           <div className="flex items-center justify-between">
@@ -115,13 +115,13 @@ export function Sidebar({ activeTab, onSelectTab, workspace }: SidebarProps) {
             onClick={() => onSelectTab("api")}
             className="mt-3.5 w-full py-2 px-3 rounded-lg border border-[#0A5C36]/30 bg-white hover:bg-[#0A5C36] hover:text-white text-[#063B23] text-xs font-semibold transition-colors cursor-pointer"
           >
-            Configure AI &amp; DataDoe
+            Connect MCP &amp; Amazon Ads
           </button>
         </div>
 
         <div className="mt-3 px-1 flex items-center justify-between text-[11px] text-[#A8D5BA]/80">
-          <span>DataDoe: {workspace?.datadoe_mode || "mock"}</span>
-          <span>OpenAPI v3.1</span>
+          <span>Amazon Ads: {workspace?.amazon_connection_mode || "sandbox"}</span>
+          <span>MCP Ready</span>
         </div>
       </div>
     </aside>

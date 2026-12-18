@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AdFlight \u2014 Amazon Sponsored Ads Creative Platform API",
-    "summary": "Open-source Amazon Sponsored Ads creative research, generation, review & DataDoe publishing API.",
-    "description": "AdFlight ingests and cleans Amazon Sponsored Ads via Apify, organizes brand/agency creative assets, generates policy-aware ad variants via pluggable AI models (Gemini, OpenAI, Mock), enables in-depth Brand & Agency creative review threads with pinned annotations, and publishes approved creatives to Amazon Ads through the DataDoe connector.",
+    "summary": "Open-source Amazon Sponsored Ads creative intelligence, review, MCP & publishing API.",
+    "description": "AdFlight pulls and cleans Amazon Sponsored Ads search intelligence, organizes brand/agency creative assets, generates policy-compliant ad variants, streamlines Approve/Not Approved reviews with shareable links for Monday.com & Notion, exposes keyword-to-creative mismatch insights via MCP (/mcp), and pushes approved creatives directly to Amazon Ads.",
     "license": {
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
@@ -14,7 +14,7 @@
     "/api/v1/ads": {
       "get": {
         "tags": [
-          "Ads Library & Apify"
+          "Ads Discovery Library"
         ],
         "summary": "List cleaned Amazon Sponsored Ads",
         "operationId": "list_ads_api_v1_ads_get",
@@ -99,9 +99,9 @@
     "/api/v1/ads/scrape": {
       "post": {
         "tags": [
-          "Ads Library & Apify"
+          "Ads Discovery Library"
         ],
-        "summary": "Trigger Apify Amazon ad search scrape & clean pipeline",
+        "summary": "Pull and clean live Amazon Sponsored Ads for a search keyword",
         "operationId": "trigger_apify_scrape_api_v1_ads_scrape_post",
         "requestBody": {
           "content": {
@@ -140,9 +140,9 @@
     "/api/v1/ads/ingest-apify": {
       "post": {
         "tags": [
-          "Ads Library & Apify"
+          "Ads Discovery Library"
         ],
-        "summary": "Ingest & clean raw Apify dataset JSON webhook payload",
+        "summary": "Ingest and normalize raw search-ad JSON payloads",
         "operationId": "ingest_apify_webhook_api_v1_ads_ingest_apify_post",
         "requestBody": {
           "content": {
@@ -483,7 +483,7 @@
         "tags": [
           "AI Studio"
         ],
-        "summary": "Update creative approval status",
+        "summary": "Approve or reject a creative (approved / not_approved / pending)",
         "operationId": "update_creative_status_api_v1_studio_creatives__creative_id__status_patch",
         "parameters": [
           {
@@ -742,6 +742,194 @@
         }
       }
     },
+    "/api/v1/review/{share_token}": {
+      "get": {
+        "tags": [
+          "Shareable Creative Approvals"
+        ],
+        "summary": "Fetch a single creative by its shareable review link token",
+        "operationId": "get_creative_by_share_token_api_v1_review__share_token__get",
+        "parameters": [
+          {
+            "name": "share_token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Share Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreativeVariantOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review/{share_token}/decision": {
+      "post": {
+        "tags": [
+          "Shareable Creative Approvals"
+        ],
+        "summary": "Submit an Approve or Not Approved decision from a shareable review link",
+        "operationId": "submit_public_review_decision_api_v1_review__share_token__decision_post",
+        "parameters": [
+          {
+            "name": "share_token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Share Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicReviewDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreativeVariantOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/performance/keywords": {
+      "get": {
+        "tags": [
+          "Sponsored Ads Keyword Performance"
+        ],
+        "summary": "List Sponsored Ads performance by keyword cluster and active creative",
+        "operationId": "list_keyword_performance_api_v1_performance_keywords_get",
+        "parameters": [
+          {
+            "name": "product_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Name"
+            }
+          },
+          {
+            "name": "cluster",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cluster"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KeywordPerformanceOut"
+                  },
+                  "title": "Response List Keyword Performance Api V1 Performance Keywords Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/performance/mismatches": {
+      "get": {
+        "tags": [
+          "Sponsored Ads Keyword Performance"
+        ],
+        "summary": "Detect keyword clusters underperforming due to creative-intent mismatch",
+        "operationId": "get_keyword_mismatches_api_v1_performance_mismatches_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KeywordMismatchOpportunity"
+                  },
+                  "type": "array",
+                  "title": "Response Get Keyword Mismatches Api V1 Performance Mismatches Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/split-tests": {
       "get": {
         "tags": [
@@ -806,13 +994,13 @@
         }
       }
     },
-    "/api/v1/split-tests/{test_id}/sync-datadoe": {
+    "/api/v1/split-tests/{test_id}/sync": {
       "post": {
         "tags": [
           "Split Testing & AI Strategist"
         ],
-        "summary": "Sync latest CTR/CVR/ROAS split-test telemetry from DataDoe",
-        "operationId": "sync_split_test_api_v1_split_tests__test_id__sync_datadoe_post",
+        "summary": "Sync latest CTR/CVR/ROAS split-test telemetry from Amazon Ads",
+        "operationId": "sync_split_test_api_v1_split_tests__test_id__sync_post",
         "parameters": [
           {
             "name": "test_id",
@@ -889,20 +1077,20 @@
         }
       }
     },
-    "/api/v1/datadoe/status": {
+    "/api/v1/amazon/status": {
       "get": {
         "tags": [
-          "DataDoe Amazon Connector"
+          "Amazon Ads Publishing"
         ],
-        "summary": "Inspect DataDoe connector status & scopes",
-        "operationId": "datadoe_status_api_v1_datadoe_status_get",
+        "summary": "Inspect Amazon Ads account connection status and capabilities",
+        "operationId": "amazon_connection_status_api_v1_amazon_status_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataDoeStatusOut"
+                  "$ref": "#/components/schemas/AmazonConnectionStatusOut"
                 }
               }
             }
@@ -910,13 +1098,13 @@
         }
       }
     },
-    "/api/v1/datadoe/logs": {
+    "/api/v1/amazon/logs": {
       "get": {
         "tags": [
-          "DataDoe Amazon Connector"
+          "Amazon Ads Publishing"
         ],
-        "summary": "List creative upload pushes to DataDoe",
-        "operationId": "list_push_logs_api_v1_datadoe_logs_get",
+        "summary": "List creative upload pushes to Amazon Ads",
+        "operationId": "list_push_logs_api_v1_amazon_logs_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -924,10 +1112,10 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/DataDoePushLogOut"
+                    "$ref": "#/components/schemas/AmazonPushLogOut"
                   },
                   "type": "array",
-                  "title": "Response List Push Logs Api V1 Datadoe Logs Get"
+                  "title": "Response List Push Logs Api V1 Amazon Logs Get"
                 }
               }
             }
@@ -935,18 +1123,18 @@
         }
       }
     },
-    "/api/v1/datadoe/publish": {
+    "/api/v1/amazon/publish": {
       "post": {
         "tags": [
-          "DataDoe Amazon Connector"
+          "Amazon Ads Publishing"
         ],
-        "summary": "Push an AI creative package to Amazon Ads via DataDoe",
-        "operationId": "publish_to_datadoe_api_v1_datadoe_publish_post",
+        "summary": "Push an approved creative package to Amazon Ads",
+        "operationId": "publish_to_amazon_api_v1_amazon_publish_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DataDoePublishRequest"
+                "$ref": "#/components/schemas/AmazonPublishRequest"
               }
             }
           },
@@ -958,7 +1146,71 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DataDoePushLogOut"
+                  "$ref": "#/components/schemas/AmazonPushLogOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp/tools": {
+      "get": {
+        "tags": [
+          "AdFlight MCP Server"
+        ],
+        "summary": "List AdFlight MCP tools for client discovery",
+        "operationId": "list_mcp_tools_http_mcp_tools_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response List Mcp Tools Http Mcp Tools Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "tags": [
+          "AdFlight MCP Server"
+        ],
+        "summary": "AdFlight MCP JSON-RPC 2.0 endpoint",
+        "operationId": "mcp_rpc_mcp_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JsonRpcRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "title": "Response Mcp Rpc Mcp Post"
                 }
               }
             }
@@ -1025,6 +1277,161 @@
   },
   "components": {
     "schemas": {
+      "AmazonConnectionStatusOut": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "account_id": {
+            "type": "string",
+            "title": "Account Id"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Capabilities"
+          },
+          "total_pushes": {
+            "type": "integer",
+            "title": "Total Pushes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "connected",
+          "account_id",
+          "capabilities",
+          "total_pushes"
+        ],
+        "title": "AmazonConnectionStatusOut"
+      },
+      "AmazonPublishRequest": {
+        "properties": {
+          "creative_id": {
+            "type": "string",
+            "title": "Creative Id"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id",
+            "default": "cmp_bottle_school_01"
+          },
+          "ad_group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Group Id",
+            "default": "adg_school_exact"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "US",
+              "UK",
+              "DE",
+              "CA",
+              "JP"
+            ],
+            "title": "Marketplace",
+            "default": "US"
+          },
+          "require_approval": {
+            "type": "boolean",
+            "title": "Require Approval",
+            "description": "When true, rejects publishing unless the creative is marked 'approved'.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "creative_id"
+        ],
+        "title": "AmazonPublishRequest"
+      },
+      "AmazonPushLogOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "creative_id": {
+            "type": "string",
+            "title": "Creative Id"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "ad_group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Group Id"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "is_sandbox": {
+            "type": "boolean",
+            "title": "Is Sandbox"
+          },
+          "request_payload": {
+            "type": "object",
+            "title": "Request Payload"
+          },
+          "response_payload": {
+            "type": "object",
+            "title": "Response Payload"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "creative_id",
+          "campaign_id",
+          "ad_group_id",
+          "marketplace",
+          "job_id",
+          "status",
+          "is_sandbox",
+          "request_payload",
+          "response_payload",
+          "created_at"
+        ],
+        "title": "AmazonPushLogOut"
+      },
       "ApifyIngestRequest": {
         "properties": {
           "search_keyword": {
@@ -1560,13 +1967,37 @@
           "approval_status": {
             "type": "string",
             "enum": [
+              "pending",
+              "approved",
+              "not_approved",
+              "published",
               "draft",
               "in_review",
-              "changes_requested",
-              "approved",
-              "published"
+              "changes_requested"
             ],
             "title": "Approval Status"
+          },
+          "reviewer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Note"
+          },
+          "reviewer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Name"
           }
         },
         "type": "object",
@@ -1778,7 +2209,11 @@
             "type": "string",
             "title": "Approval Status"
           },
-          "datadoe_creative_id": {
+          "share_token": {
+            "type": "string",
+            "title": "Share Token"
+          },
+          "reviewer_note": {
             "anyOf": [
               {
                 "type": "string"
@@ -1787,7 +2222,18 @@
                 "type": "null"
               }
             ],
-            "title": "Datadoe Creative Id"
+            "title": "Reviewer Note"
+          },
+          "amazon_creative_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amazon Creative Id"
           },
           "credits_spent": {
             "type": "integer",
@@ -1816,170 +2262,11 @@
           "reference_ad_ids",
           "asset_ids",
           "approval_status",
+          "share_token",
           "credits_spent",
           "created_at"
         ],
         "title": "CreativeVariantOut"
-      },
-      "DataDoePublishRequest": {
-        "properties": {
-          "creative_id": {
-            "type": "string",
-            "title": "Creative Id"
-          },
-          "campaign_id": {
-            "type": "string",
-            "title": "Campaign Id",
-            "default": "dd_cmp_everleaf_sb_01"
-          },
-          "ad_group_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ad Group Id",
-            "default": "dd_adg_brand_hero"
-          },
-          "marketplace": {
-            "type": "string",
-            "enum": [
-              "US",
-              "UK",
-              "DE",
-              "CA",
-              "JP"
-            ],
-            "title": "Marketplace",
-            "default": "US"
-          },
-          "require_approval": {
-            "type": "boolean",
-            "title": "Require Approval",
-            "description": "When true, rejects publishing unless brand/agency approval_status is 'approved'.",
-            "default": false
-          }
-        },
-        "type": "object",
-        "required": [
-          "creative_id"
-        ],
-        "title": "DataDoePublishRequest"
-      },
-      "DataDoePushLogOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "creative_id": {
-            "type": "string",
-            "title": "Creative Id"
-          },
-          "campaign_id": {
-            "type": "string",
-            "title": "Campaign Id"
-          },
-          "ad_group_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ad Group Id"
-          },
-          "marketplace": {
-            "type": "string",
-            "title": "Marketplace"
-          },
-          "datadoe_job_id": {
-            "type": "string",
-            "title": "Datadoe Job Id"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "is_mock": {
-            "type": "boolean",
-            "title": "Is Mock"
-          },
-          "request_payload": {
-            "type": "object",
-            "title": "Request Payload"
-          },
-          "response_payload": {
-            "type": "object",
-            "title": "Response Payload"
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "creative_id",
-          "campaign_id",
-          "ad_group_id",
-          "marketplace",
-          "datadoe_job_id",
-          "status",
-          "is_mock",
-          "request_payload",
-          "response_payload",
-          "created_at"
-        ],
-        "title": "DataDoePushLogOut"
-      },
-      "DataDoeStatusOut": {
-        "properties": {
-          "mode": {
-            "type": "string",
-            "title": "Mode"
-          },
-          "api_url": {
-            "type": "string",
-            "title": "Api Url"
-          },
-          "configured": {
-            "type": "boolean",
-            "title": "Configured"
-          },
-          "account_id": {
-            "type": "string",
-            "title": "Account Id"
-          },
-          "delegated_amazon_scopes": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Delegated Amazon Scopes"
-          },
-          "total_pushes": {
-            "type": "integer",
-            "title": "Total Pushes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "mode",
-          "api_url",
-          "configured",
-          "account_id",
-          "delegated_amazon_scopes",
-          "total_pushes"
-        ],
-        "title": "DataDoeStatusOut"
       },
       "HTTPValidationError": {
         "properties": {
@@ -1993,6 +2280,272 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "JsonRpcRequest": {
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "title": "Jsonrpc",
+            "default": "2.0"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method"
+        ],
+        "title": "JsonRpcRequest"
+      },
+      "KeywordMismatchOpportunity": {
+        "properties": {
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "asin": {
+            "type": "string",
+            "title": "Asin"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "campaign_name": {
+            "type": "string",
+            "title": "Campaign Name"
+          },
+          "keyword_cluster": {
+            "type": "string",
+            "title": "Keyword Cluster"
+          },
+          "keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keywords"
+          },
+          "active_creative_theme": {
+            "type": "string",
+            "title": "Active Creative Theme"
+          },
+          "cluster_ctr": {
+            "type": "number",
+            "title": "Cluster Ctr"
+          },
+          "benchmark_cluster": {
+            "type": "string",
+            "title": "Benchmark Cluster"
+          },
+          "benchmark_ctr": {
+            "type": "number",
+            "title": "Benchmark Ctr"
+          },
+          "ctr_gap_pct": {
+            "type": "number",
+            "title": "Ctr Gap Pct"
+          },
+          "cluster_cvr": {
+            "type": "number",
+            "title": "Cluster Cvr"
+          },
+          "cluster_roas": {
+            "type": "number",
+            "title": "Cluster Roas"
+          },
+          "recommended_action": {
+            "type": "string",
+            "title": "Recommended Action"
+          },
+          "suggested_creative_brief": {
+            "type": "string",
+            "title": "Suggested Creative Brief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_name",
+          "asin",
+          "campaign_id",
+          "campaign_name",
+          "keyword_cluster",
+          "keywords",
+          "active_creative_theme",
+          "cluster_ctr",
+          "benchmark_cluster",
+          "benchmark_ctr",
+          "ctr_gap_pct",
+          "cluster_cvr",
+          "cluster_roas",
+          "recommended_action",
+          "suggested_creative_brief"
+        ],
+        "title": "KeywordMismatchOpportunity"
+      },
+      "KeywordPerformanceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "asin": {
+            "type": "string",
+            "title": "Asin"
+          },
+          "campaign_id": {
+            "type": "string",
+            "title": "Campaign Id"
+          },
+          "campaign_name": {
+            "type": "string",
+            "title": "Campaign Name"
+          },
+          "ad_type": {
+            "type": "string",
+            "title": "Ad Type"
+          },
+          "keyword": {
+            "type": "string",
+            "title": "Keyword"
+          },
+          "keyword_cluster": {
+            "type": "string",
+            "title": "Keyword Cluster"
+          },
+          "creative_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creative Id"
+          },
+          "active_creative_theme": {
+            "type": "string",
+            "title": "Active Creative Theme"
+          },
+          "impressions": {
+            "type": "integer",
+            "title": "Impressions"
+          },
+          "clicks": {
+            "type": "integer",
+            "title": "Clicks"
+          },
+          "ctr": {
+            "type": "number",
+            "title": "Ctr"
+          },
+          "conversions": {
+            "type": "integer",
+            "title": "Conversions"
+          },
+          "cvr": {
+            "type": "number",
+            "title": "Cvr"
+          },
+          "spend": {
+            "type": "number",
+            "title": "Spend"
+          },
+          "sales": {
+            "type": "number",
+            "title": "Sales"
+          },
+          "roas": {
+            "type": "number",
+            "title": "Roas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_name",
+          "asin",
+          "campaign_id",
+          "campaign_name",
+          "ad_type",
+          "keyword",
+          "keyword_cluster",
+          "active_creative_theme",
+          "impressions",
+          "clicks",
+          "ctr",
+          "conversions",
+          "cvr",
+          "spend",
+          "sales",
+          "roas"
+        ],
+        "title": "KeywordPerformanceOut"
+      },
+      "PublicReviewDecision": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "not_approved"
+            ],
+            "title": "Decision"
+          },
+          "reviewer_name": {
+            "type": "string",
+            "title": "Reviewer Name",
+            "default": "Brand Reviewer"
+          },
+          "reviewer_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "PublicReviewDecision"
       },
       "RawApifyItem": {
         "properties": {
@@ -2755,13 +3308,18 @@
             "type": "string",
             "title": "Active Ai Provider"
           },
-          "datadoe_mode": {
+          "amazon_connection_mode": {
             "type": "string",
-            "title": "Datadoe Mode"
+            "title": "Amazon Connection Mode"
           },
           "apify_configured": {
             "type": "boolean",
             "title": "Apify Configured"
+          },
+          "mcp_endpoint": {
+            "type": "string",
+            "title": "Mcp Endpoint",
+            "default": "/mcp"
           },
           "counts": {
             "additionalProperties": {
@@ -2777,7 +3335,7 @@
           "ai_credits",
           "plan_name",
           "active_ai_provider",
-          "datadoe_mode",
+          "amazon_connection_mode",
           "apify_configured",
           "counts"
         ],

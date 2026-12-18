@@ -3,22 +3,24 @@ export interface WorkspaceOverview {
   ai_credits: number;
   plan_name: string;
   active_ai_provider: string;
-  datadoe_mode: string;
+  amazon_connection_mode: string;
   apify_configured: boolean;
+  mcp_endpoint: string;
   counts: {
     ads: number;
     assets: number;
     creatives: number;
     discussions: number;
     split_tests: number;
-    datadoe_pushes: number;
+    amazon_pushes: number;
+    keywords: number;
   };
 }
 
 export interface ScrapedAd {
   id: string;
   asin?: string | null;
-  ad_type: "Sponsored Brand" | "Sponsored Display" | "Sponsored Products" | string;
+  ad_type: string;
   brand_name: string;
   headline: string;
   subheadline: string;
@@ -33,13 +35,12 @@ export interface ScrapedAd {
   price_display?: string | null;
   quality_score: number;
   tags: string[];
-  apify_run_id?: string | null;
   created_at: string;
 }
 
-export interface ApifyIngestResult {
+export interface AdSearchIngestResult {
   run_id: string;
-  mode: "live_apify" | "simulated_apify" | "direct_ingest";
+  mode: string;
   received_count: number;
   cleaned_inserted_count: number;
   duplicates_skipped: number;
@@ -76,8 +77,10 @@ export interface CreativeVariant {
   image_url: string;
   reference_ad_ids: string[];
   asset_ids: string[];
-  approval_status: "draft" | "in_review" | "changes_requested" | "approved" | "published" | string;
-  datadoe_creative_id?: string | null;
+  approval_status: "pending" | "approved" | "not_approved" | "published" | string;
+  share_token: string;
+  reviewer_note?: string | null;
+  amazon_creative_id?: string | null;
   credits_spent: number;
   created_at: string;
 }
@@ -100,7 +103,7 @@ export interface CreativeThread {
   creative_id: string;
   title: string;
   topic: string;
-  status: "open" | "changes_requested" | "approved" | "resolved" | string;
+  status: string;
   brand_stakeholder: string;
   agency_lead: string;
   created_at: string;
@@ -142,27 +145,70 @@ export interface StrategistResponse {
   creative_drivers: string[];
 }
 
-export interface DataDoeStatus {
+export interface KeywordPerformance {
+  id: string;
+  product_name: string;
+  asin: string;
+  campaign_id: string;
+  campaign_name: string;
+  ad_type: string;
+  keyword: string;
+  keyword_cluster: string;
+  creative_id?: string | null;
+  active_creative_theme: string;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  conversions: number;
+  cvr: number;
+  spend: number;
+  sales: number;
+  roas: number;
+}
+
+export interface KeywordMismatchOpportunity {
+  product_name: string;
+  asin: string;
+  campaign_id: string;
+  campaign_name: string;
+  keyword_cluster: string;
+  keywords: string[];
+  active_creative_theme: string;
+  cluster_ctr: number;
+  benchmark_cluster: string;
+  benchmark_ctr: number;
+  ctr_gap_pct: number;
+  cluster_cvr: number;
+  cluster_roas: number;
+  recommended_action: string;
+  suggested_creative_brief: string;
+}
+
+export interface AmazonConnectionStatus {
   mode: string;
-  api_url: string;
-  configured: boolean;
+  connected: boolean;
   account_id: string;
-  delegated_amazon_scopes: string[];
+  capabilities: string[];
   total_pushes: number;
 }
 
-export interface DataDoePushLog {
+export interface AmazonPushLog {
   id: string;
   creative_id: string;
   campaign_id: string;
   ad_group_id?: string | null;
   marketplace: string;
-  datadoe_job_id: string;
+  job_id: string;
   status: string;
-  is_mock: boolean;
+  is_sandbox: boolean;
   request_payload: Record<string, unknown>;
   response_payload: Record<string, unknown>;
   created_at: string;
+}
+
+export interface McpToolInfo {
+  name: string;
+  description: string;
 }
 
 export type ActiveTab =

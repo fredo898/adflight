@@ -16,7 +16,7 @@ from app.schemas import (
 )
 from app.services.apify_service import ingest_raw_items, run_apify_scrape
 
-router = APIRouter(prefix="/api/v1/ads", tags=["Ads Library & Apify"])
+router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
 
 
 @router.get("", response_model=list[ScrapedAdOut], summary="List cleaned Amazon Sponsored Ads")
@@ -42,7 +42,7 @@ def list_ads(
 @router.post(
     "/scrape",
     response_model=ApifyIngestResult,
-    summary="Trigger Apify Amazon ad search scrape & clean pipeline",
+    summary="Pull and clean live Amazon Sponsored Ads for a search keyword",
 )
 async def trigger_apify_scrape(
     payload: ApifyScrapeRequest,
@@ -68,7 +68,7 @@ async def trigger_apify_scrape(
 @router.post(
     "/ingest-apify",
     response_model=ApifyIngestResult,
-    summary="Ingest & clean raw Apify dataset JSON webhook payload",
+    summary="Ingest and normalize raw search-ad JSON payloads",
 )
 def ingest_apify_webhook(
     payload: ApifyIngestRequest,

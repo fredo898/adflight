@@ -95,9 +95,9 @@ def create_split_test(
 
 
 @router.post(
-    "/{test_id}/sync-datadoe",
+    "/{test_id}/sync",
     response_model=SplitTestOut,
-    summary="Sync latest CTR/CVR/ROAS split-test telemetry from DataDoe",
+    summary="Sync latest CTR/CVR/ROAS split-test telemetry from Amazon Ads",
 )
 async def sync_split_test(
     test_id: str,

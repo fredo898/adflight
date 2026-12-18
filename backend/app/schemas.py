@@ -12,8 +12,9 @@ class WorkspaceOverview(BaseModel):
     ai_credits: int
     plan_name: str
     active_ai_provider: str
-    datadoe_mode: str
+    amazon_connection_mode: str
     apify_configured: bool
+    mcp_endpoint: str = "/mcp"
     counts: dict[str, int]
 
 
@@ -155,7 +156,9 @@ class CreativeVariantOut(BaseModel):
     reference_ad_ids: list[str]
     asset_ids: list[str]
     approval_status: str
-    datadoe_creative_id: str | None = None
+    share_token: str
+    reviewer_note: str | None = None
+    amazon_creative_id: str | None = Field(default=None, validation_alias="datadoe_creative_id")
     credits_spent: int
     created_at: datetime
 
@@ -169,7 +172,56 @@ class CreativeGenerateResponse(BaseModel):
 
 
 class CreativeStatusUpdate(BaseModel):
-    approval_status: Literal["draft", "in_review", "changes_requested", "approved", "published"]
+    approval_status: Literal["pending", "approved", "not_approved", "published", "draft", "in_review", "changes_requested"]
+    reviewer_note: str | None = None
+    reviewer_name: str | None = None
+
+
+class PublicReviewDecision(BaseModel):
+    decision: Literal["approved", "not_approved"]
+    reviewer_name: str = Field(default="Brand Reviewer")
+    reviewer_note: str | None = None
+
+
+class KeywordPerformanceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    product_name: str
+    asin: str
+    campaign_id: str
+    campaign_name: str
+    ad_type: str
+    keyword: str
+    keyword_cluster: str
+    creative_id: str | None = None
+    active_creative_theme: str
+    impressions: int
+    clicks: int
+    ctr: float
+    conversions: int
+    cvr: float
+    spend: float
+    sales: float
+    roas: float
+
+
+class KeywordMismatchOpportunity(BaseModel):
+    product_name: str
+    asin: str
+    campaign_id: str
+    campaign_name: str
+    keyword_cluster: str
+    keywords: list[str]
+    active_creative_theme: str
+    cluster_ctr: float
+    benchmark_cluster: str
+    benchmark_ctr: float
+    ctr_gap_pct: float
+    cluster_cvr: float
+    cluster_roas: float
+    recommended_action: str
+    suggested_creative_brief: str
 
 
 class ComplianceCheckRequest(BaseModel):
@@ -313,19 +365,19 @@ class StrategistChatResponse(BaseModel):
     creative_drivers: list[str]
 
 
-# ---------- DataDoe Integration ----------
-class DataDoePublishRequest(BaseModel):
+# ---------- Amazon Ads Connector (Internal Backend Bridge) ----------
+class AmazonPublishRequest(BaseModel):
     creative_id: str
-    campaign_id: str = Field(default="dd_cmp_everleaf_sb_01")
-    ad_group_id: str | None = Field(default="dd_adg_brand_hero")
+    campaign_id: str = Field(default="cmp_bottle_school_01")
+    ad_group_id: str | None = Field(default="adg_school_exact")
     marketplace: Literal["US", "UK", "DE", "CA", "JP"] = "US"
     require_approval: bool = Field(
-        default=False,
-        description="When true, rejects publishing unless brand/agency approval_status is 'approved'.",
+        default=True,
+        description="When true, rejects publishing unless the creative is marked 'approved'.",
     )
 
 
-class DataDoePushLogOut(BaseModel):
+class AmazonPushLogOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
@@ -333,18 +385,23 @@ class DataDoePushLogOut(BaseModel):
     campaign_id: str
     ad_group_id: str | None
     marketplace: str
-    datadoe_job_id: str
+    job_id: str = Field(validation_alias="datadoe_job_id")
     status: str
-    is_mock: bool
+    is_sandbox: bool = Field(validation_alias="is_mock")
     request_payload: dict[str, Any]
     response_payload: dict[str, Any]
     created_at: datetime
 
 
-class DataDoeStatusOut(BaseModel):
+class AmazonConnectionStatusOut(BaseModel):
     mode: str
-    api_url: str
-    configured: bool
+    connected: bool
     account_id: str
-    delegated_amazon_scopes: list[str]
+    capabilities: list[str]
     total_pushes: int
+
+
+# Backwards-compatible aliases
+DataDoePublishRequest = AmazonPublishRequest
+DataDoePushLogOut = AmazonPushLogOut
+DataDoeStatusOut = AmazonConnectionStatusOut

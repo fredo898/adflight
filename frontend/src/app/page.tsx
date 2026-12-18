@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
+  CheckSquare,
   ExternalLink,
-  MessageSquareText,
   RefreshCw,
 } from "lucide-react";
 import { AdsLibraryPanel } from "@/components/AdsLibraryPanel";
@@ -17,11 +17,13 @@ import { SplitTestPanel } from "@/components/SplitTestPanel";
 import { API_BASE, api } from "@/lib/api";
 import type {
   ActiveTab,
+  AmazonConnectionStatus,
+  AmazonPushLog,
   BrandAsset,
-  CreativeThread,
   CreativeVariant,
-  DataDoePushLog,
-  DataDoeStatus,
+  KeywordMismatchOpportunity,
+  KeywordPerformance,
+  McpToolInfo,
   ScrapedAd,
   SplitTest,
   WorkspaceOverview,
@@ -33,39 +35,45 @@ export default function HomePage() {
   const [ads, setAds] = useState<ScrapedAd[]>([]);
   const [assets, setAssets] = useState<BrandAsset[]>([]);
   const [creatives, setCreatives] = useState<CreativeVariant[]>([]);
-  const [threads, setThreads] = useState<CreativeThread[]>([]);
   const [splitTests, setSplitTests] = useState<SplitTest[]>([]);
-  const [datadoeStatus, setDatadoeStatus] = useState<DataDoeStatus | null>(null);
-  const [datadoeLogs, setDatadoeLogs] = useState<DataDoePushLog[]>([]);
+  const [keywordPerformance, setKeywordPerformance] = useState<KeywordPerformance[]>([]);
+  const [keywordMismatches, setKeywordMismatches] = useState<KeywordMismatchOpportunity[]>([]);
+  const [amazonStatus, setAmazonStatus] = useState<AmazonConnectionStatus | null>(null);
+  const [amazonLogs, setAmazonLogs] = useState<AmazonPushLog[]>([]);
+  const [mcpTools, setMcpTools] = useState<McpToolInfo[]>([]);
 
   const [selectedReferenceIds, setSelectedReferenceIds] = useState<string[]>([]);
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
-  const [focusedCreativeId, setFocusedCreativeId] = useState<string | null>(null);
+  const [prefillPrompt, setPrefillPrompt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const loadAll = useCallback(async () => {
     try {
       setError(null);
-      const [ws, adList, assetList, creativeList, threadList, testList, ddStatus, ddLogs] =
+      const [ws, adList, assetList, creativeList, testList, kwPerf, kwMis, amznStatus, amznLogs, mcp] =
         await Promise.all([
           api.getWorkspace(),
           api.listAds(),
           api.listAssets(),
           api.listCreatives(),
-          api.listThreads(),
           api.listSplitTests(),
-          api.getDataDoeStatus(),
-          api.listDataDoeLogs(),
+          api.listKeywordPerformance(),
+          api.listKeywordMismatches(),
+          api.getAmazonStatus(),
+          api.listAmazonLogs(),
+          api.listMcpTools(),
         ]);
       setWorkspace(ws);
       setAds(adList);
       setAssets(assetList);
       setCreatives(creativeList);
-      setThreads(threadList);
       setSplitTests(testList);
-      setDatadoeStatus(ddStatus);
-      setDatadoeLogs(ddLogs);
+      setKeywordPerformance(kwPerf);
+      setKeywordMismatches(kwMis);
+      setAmazonStatus(amznStatus);
+      setAmazonLogs(amznLogs);
+      setMcpTools(mcp.tools || []);
 
       setSelectedReferenceIds((prev) =>
         prev.length > 0 ? prev : adList.slice(0, 2).map((a) => a.id)
@@ -100,10 +108,12 @@ export default function HomePage() {
     );
   }
 
-  function handleOpenDiscussion(creative: CreativeVariant) {
-    setFocusedCreativeId(creative.id);
-    setActiveTab("discussions");
+  function handleCreateFromMismatch(brief: string) {
+    setPrefillPrompt(brief);
+    setActiveTab("studio");
   }
+
+  const pendingCount = creatives.filter((c) => c.approval_status === "pending").length;
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-[#F8F6F0]">
@@ -118,11 +128,11 @@ export default function HomePage() {
                 {workspace?.workspace_name || "Everleaf x Northstar Agency"}
               </h1>
               <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#0A5C36] text-white">
-                Open Source
+                MCP + Open API
               </span>
             </div>
             <p className="text-xs text-[#54645C]">
-              Apify Ad Intelligence → Brand/Agency Assets → Pluggable AI Studio → Review &amp; DataDoe Publish
+              Live Ad Discovery → Asset Hub → AI Studio → Shareable Approvals → Amazon Ads Push
             </p>
           </div>
 
@@ -131,8 +141,8 @@ export default function HomePage() {
               onClick={() => setActiveTab("discussions")}
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-[#CFD8D0] hover:border-[#0A5C36] text-[#063B23] cursor-pointer"
             >
-              <MessageSquareText className="w-3.5 h-3.5 text-[#0A5C36]" />
-              Reviews ({threads.length})
+              <CheckSquare className="w-3.5 h-3.5 text-[#0A5C36]" />
+              Approvals ({pendingCount} pending)
             </button>
             <a
               href={`${API_BASE}/docs`}
@@ -140,7 +150,7 @@ export default function HomePage() {
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#0A5C36] hover:bg-[#063B23] text-white"
             >
-              Swagger API <ExternalLink className="w-3.5 h-3.5" />
+              Open API <ExternalLink className="w-3.5 h-3.5" />
             </a>
             <button
               onClick={loadAll}
@@ -156,13 +166,7 @@ export default function HomePage() {
         {error && (
           <div className="mx-5 mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>
-              {error} — start the FastAPI server with{" "}
-              <code className="font-mono bg-rose-100 px-1.5 py-0.5 rounded">
-                uvicorn app.main:app --reload
-              </code>
-              .
-            </span>
+            <span>{error}</span>
           </div>
         )}
 
@@ -170,7 +174,6 @@ export default function HomePage() {
         <div className="p-5 flex-1 space-y-5">
           {activeTab === "overview" && (
             <>
-              {/* Top Row matching mockup: 1) Ads Library + 2) Asset Library */}
               <div className="grid grid-cols-1 2xl:grid-cols-12 gap-5">
                 <div className="2xl:col-span-7">
                   <AdsLibraryPanel
@@ -193,7 +196,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Bottom Row matching mockup: 3) AI Studio + 4) Split Testing & Results */}
               <div className="grid grid-cols-1 2xl:grid-cols-12 gap-5">
                 <div className="2xl:col-span-7">
                   <AiStudioPanel
@@ -202,14 +204,22 @@ export default function HomePage() {
                     assets={assets}
                     selectedReferenceIds={selectedReferenceIds}
                     selectedAssetIds={selectedAssetIds}
+                    prefillPrompt={prefillPrompt}
                     onToggleReference={toggleReference}
                     onRefresh={loadAll}
-                    onOpenDiscussion={handleOpenDiscussion}
+                    onOpenDiscussion={() => setActiveTab("discussions")}
                     compact
                   />
                 </div>
                 <div className="2xl:col-span-5">
-                  <SplitTestPanel splitTests={splitTests} onRefresh={loadAll} compact />
+                  <SplitTestPanel
+                    splitTests={splitTests}
+                    keywordPerformance={keywordPerformance}
+                    keywordMismatches={keywordMismatches}
+                    onRefresh={loadAll}
+                    onCreateFromMismatch={handleCreateFromMismatch}
+                    compact
+                  />
                 </div>
               </div>
             </>
@@ -240,27 +250,33 @@ export default function HomePage() {
               assets={assets}
               selectedReferenceIds={selectedReferenceIds}
               selectedAssetIds={selectedAssetIds}
+              prefillPrompt={prefillPrompt}
               onToggleReference={toggleReference}
               onRefresh={loadAll}
-              onOpenDiscussion={handleOpenDiscussion}
+              onOpenDiscussion={() => setActiveTab("discussions")}
             />
           )}
 
           {activeTab === "discussions" && (
-            <DiscussionPanel
-              threads={threads}
-              creatives={creatives}
-              focusedCreativeId={focusedCreativeId}
-              onRefresh={loadAll}
-            />
+            <DiscussionPanel creatives={creatives} onRefresh={loadAll} />
           )}
 
           {activeTab === "split-tests" && (
-            <SplitTestPanel splitTests={splitTests} onRefresh={loadAll} />
+            <SplitTestPanel
+              splitTests={splitTests}
+              keywordPerformance={keywordPerformance}
+              keywordMismatches={keywordMismatches}
+              onRefresh={loadAll}
+              onCreateFromMismatch={handleCreateFromMismatch}
+            />
           )}
 
           {activeTab === "api" && (
-            <ApiExplorerPanel datadoeStatus={datadoeStatus} datadoeLogs={datadoeLogs} />
+            <ApiExplorerPanel
+              amazonStatus={amazonStatus}
+              amazonLogs={amazonLogs}
+              mcpTools={mcpTools}
+            />
           )}
         </div>
       </main>

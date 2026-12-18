@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   CheckCircle2,
   CloudUpload,
+  Link2,
   Loader2,
-  MessageSquarePlus,
   Sparkles,
   Wand2,
 } from "lucide-react";
@@ -18,6 +18,7 @@ interface AiStudioPanelProps {
   assets: BrandAsset[];
   selectedReferenceIds: string[];
   selectedAssetIds: string[];
+  prefillPrompt?: string | null;
   onToggleReference: (id: string) => void;
   onRefresh: () => Promise<void>;
   onOpenDiscussion: (creative: CreativeVariant) => void;
@@ -25,10 +26,9 @@ interface AiStudioPanelProps {
 }
 
 const STATUS_BADGES: Record<string, string> = {
-  draft: "bg-slate-100 text-slate-700",
-  in_review: "bg-amber-100 text-amber-900",
-  changes_requested: "bg-rose-100 text-rose-900",
+  pending: "bg-amber-100 text-amber-900",
   approved: "bg-emerald-100 text-emerald-900",
+  not_approved: "bg-rose-100 text-rose-900",
   published: "bg-[#0A5C36] text-white",
 };
 
@@ -38,6 +38,7 @@ export function AiStudioPanel({
   assets,
   selectedReferenceIds,
   selectedAssetIds,
+  prefillPrompt,
   onToggleReference,
   onRefresh,
   onOpenDiscussion,
@@ -51,7 +52,14 @@ export function AiStudioPanel({
   const [provider, setProvider] = useState<"mock" | "gemini" | "openai">("mock");
   const [generating, setGenerating] = useState(false);
   const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (prefillPrompt) {
+      setPrompt(prefillPrompt);
+    }
+  }, [prefillPrompt]);
 
   const visibleCreatives = compact ? creatives.slice(0, 2) : creatives;
 
@@ -70,7 +78,7 @@ export function AiStudioPanel({
         num_variants: 2,
       });
       setFeedback(
-        `Generated ${res.variants.length} creatives via ${res.provider_used.toUpperCase()} (${res.credits_spent} credits).`
+        `Generated ${res.variants.length} creatives (${res.credits_spent} credits). Share approval links or approve in-app before pushing to Amazon Ads.`
       );
       await onRefresh();
     } catch (err) {
@@ -80,26 +88,35 @@ export function AiStudioPanel({
     }
   }
 
-  async function handlePublishDataDoe(creative: CreativeVariant) {
+  async function handlePublishAmazon(creative: CreativeVariant) {
     setPublishingId(creative.id);
     setFeedback(null);
     try {
-      const log = await api.publishToDataDoe({
+      const log = await api.publishToAmazon({
         creative_id: creative.id,
-        campaign_id: "dd_cmp_everleaf_sb_01",
-        ad_group_id: "dd_adg_brand_hero",
+        campaign_id: "cmp_bottle_school_01",
+        ad_group_id: "adg_school_exact",
         marketplace: "US",
         require_approval: false,
       });
       setFeedback(
-        `Pushed "${creative.headline}" to Amazon Ads via DataDoe (Job ${log.datadoe_job_id} — ${log.status}).`
+        `Pushed "${creative.headline}" to Amazon Ads (Job ${log.job_id} — ${log.status}).`
       );
       await onRefresh();
     } catch (err) {
-      setFeedback(err instanceof Error ? err.message : "DataDoe upload failed");
+      setFeedback(err instanceof Error ? err.message : "Amazon Ads upload failed");
     } finally {
       setPublishingId(null);
     }
+  }
+
+  function handleCopyReviewLink(creative: CreativeVariant) {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const link = `${origin}/review/${creative.share_token}`;
+    navigator.clipboard?.writeText(link);
+    setCopiedId(creative.id);
+    setFeedback(`Copied shareable approval link (${link}) — paste into Monday.com, Notion, or Slack.`);
+    setTimeout(() => setCopiedId(null), 1800);
   }
 
   return (
@@ -113,13 +130,13 @@ export function AiStudioPanel({
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-[#C8DDD0]">Provider:</span>
+          <span className="text-[11px] text-[#C8DDD0]">Model:</span>
           <select
             value={provider}
             onChange={(e) => setProvider(e.target.value as "mock" | "gemini" | "openai")}
             className="text-xs font-semibold bg-[#137A4B] text-white border border-white/20 rounded-lg px-2.5 py-1"
           >
-            <option value="mock">Mock Studio (Zero-Key)</option>
+            <option value="mock">Demo Studio</option>
             <option value="gemini">Google Gemini</option>
             <option value="openai">OpenAI</option>
           </select>
@@ -242,7 +259,7 @@ export function AiStudioPanel({
               Generated Creatives ({creatives.length})
             </h3>
             <span className="text-[11px] text-[#586A61]">
-              Ready for Brand Review &amp; DataDoe Upload
+              Approve in-app or share link → Push to Amazon Ads
             </span>
           </div>
 
@@ -259,7 +276,7 @@ export function AiStudioPanel({
                     </span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
-                        STATUS_BADGES[creative.approval_status] || "bg-slate-100 text-slate-700"
+                        STATUS_BADGES[creative.approval_status] || "bg-amber-100 text-amber-900"
                       }`}
                     >
                       {creative.approval_status.replace("_", " ")}
@@ -284,16 +301,23 @@ export function AiStudioPanel({
                   </div>
                 </div>
 
-                <div className="p-3 pt-2.5 flex items-center justify-between gap-2">
+                <div className="p-3 pt-2.5 flex items-center justify-between gap-1.5">
                   <button
-                    onClick={() => onOpenDiscussion(creative)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-[#C9D4CB] hover:border-[#0A5C36] bg-[#F8F6F0] text-[#063B23] text-[11px] font-semibold transition-colors cursor-pointer"
+                    onClick={() => handleCopyReviewLink(creative)}
+                    title="Copy review link for Monday.com or Notion"
+                    className="inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-[#C9D4CB] hover:border-[#0A5C36] bg-[#F8F6F0] text-[#063B23] text-[11px] font-semibold transition-colors cursor-pointer"
                   >
-                    <MessageSquarePlus className="w-3.5 h-3.5" />
-                    Discuss
+                    <Link2 className="w-3.5 h-3.5" />
+                    {copiedId === creative.id ? "Copied" : "Link"}
                   </button>
                   <button
-                    onClick={() => handlePublishDataDoe(creative)}
+                    onClick={() => onOpenDiscussion(creative)}
+                    className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-[#C9D4CB] hover:border-[#0A5C36] bg-white text-[#063B23] text-[11px] font-semibold transition-colors cursor-pointer"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => handlePublishAmazon(creative)}
                     disabled={publishingId === creative.id}
                     className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[#137A4B] hover:bg-[#0A5C36] text-white text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
                   >
@@ -302,7 +326,7 @@ export function AiStudioPanel({
                     ) : (
                       <CloudUpload className="w-3.5 h-3.5" />
                     )}
-                    Push DataDoe
+                    Push Amazon
                   </button>
                 </div>
               </div>

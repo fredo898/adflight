@@ -1,10 +1,13 @@
 import type {
-  ApifyIngestResult,
+  AdSearchIngestResult,
+  AmazonConnectionStatus,
+  AmazonPushLog,
   BrandAsset,
   CreativeThread,
   CreativeVariant,
-  DataDoePushLog,
-  DataDoeStatus,
+  KeywordMismatchOpportunity,
+  KeywordPerformance,
+  McpToolInfo,
   ScrapedAd,
   SplitTest,
   StrategistResponse,
@@ -48,7 +51,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   getWorkspace: () => request<WorkspaceOverview>("/api/v1/workspace"),
 
-  // Ads Library & Apify
+  // Ads Discovery Library
   listAds: (adType?: string, q?: string) => {
     const params = new URLSearchParams();
     if (adType && adType !== "All") params.set("ad_type", adType);
@@ -56,22 +59,13 @@ export const api = {
     const qs = params.toString();
     return request<ScrapedAd[]>(`/api/v1/ads${qs ? `?${qs}` : ""}`);
   },
-  runApifyScrape: (payload: {
+  runAdSearch: (payload: {
     search_keyword: string;
     marketplace: string;
     max_items: number;
     use_live_apify: boolean;
   }) =>
-    request<ApifyIngestResult>("/api/v1/ads/scrape", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  ingestRawApify: (payload: {
-    search_keyword: string;
-    marketplace: string;
-    items: Record<string, unknown>[];
-  }) =>
-    request<ApifyIngestResult>("/api/v1/ads/ingest-apify", {
+    request<AdSearchIngestResult>("/api/v1/ads/scrape", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
@@ -86,7 +80,7 @@ export const api = {
   deleteAsset: (id: string) =>
     request<{ status: string }>(`/api/v1/assets/${id}`, { method: "DELETE" }),
 
-  // AI Studio
+  // AI Studio & Approvals
   listCreatives: () => request<CreativeVariant[]>("/api/v1/studio/creatives"),
   generateCreatives: (payload: {
     prompt: string;
@@ -107,10 +101,33 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  updateCreativeStatus: (creativeId: string, approval_status: string) =>
+  updateCreativeStatus: (
+    creativeId: string,
+    payload: {
+      approval_status: "approved" | "not_approved" | "pending";
+      reviewer_note?: string;
+      reviewer_name?: string;
+    }
+  ) =>
     request<CreativeVariant>(`/api/v1/studio/creatives/${creativeId}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ approval_status }),
+      body: JSON.stringify(payload),
+    }),
+
+  // Public Shareable Review Links (for Monday.com / Notion / Slack)
+  getPublicReview: (shareToken: string) =>
+    request<CreativeVariant>(`/api/v1/review/${shareToken}`),
+  submitPublicReviewDecision: (
+    shareToken: string,
+    payload: {
+      decision: "approved" | "not_approved";
+      reviewer_name: string;
+      reviewer_note?: string;
+    }
+  ) =>
+    request<CreativeVariant>(`/api/v1/review/${shareToken}/decision`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 
   // Discussions
@@ -152,10 +169,13 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  // Split Testing & AI Strategist
+  // Keyword-Creative Performance & Split Testing
+  listKeywordPerformance: () => request<KeywordPerformance[]>("/api/v1/performance/keywords"),
+  listKeywordMismatches: () =>
+    request<KeywordMismatchOpportunity[]>("/api/v1/performance/mismatches"),
   listSplitTests: () => request<SplitTest[]>("/api/v1/split-tests"),
   syncSplitTest: (testId: string) =>
-    request<SplitTest>(`/api/v1/split-tests/${testId}/sync-datadoe`, {
+    request<SplitTest>(`/api/v1/split-tests/${testId}/sync`, {
       method: "POST",
     }),
   askStrategist: (payload: {
@@ -168,18 +188,20 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  // DataDoe Connector
-  getDataDoeStatus: () => request<DataDoeStatus>("/api/v1/datadoe/status"),
-  listDataDoeLogs: () => request<DataDoePushLog[]>("/api/v1/datadoe/logs"),
-  publishToDataDoe: (payload: {
+  // Amazon Ads Publishing & MCP
+  getAmazonStatus: () => request<AmazonConnectionStatus>("/api/v1/amazon/status"),
+  listAmazonLogs: () => request<AmazonPushLog[]>("/api/v1/amazon/logs"),
+  publishToAmazon: (payload: {
     creative_id: string;
     campaign_id: string;
     ad_group_id?: string;
     marketplace?: string;
     require_approval?: boolean;
   }) =>
-    request<DataDoePushLog>("/api/v1/datadoe/publish", {
+    request<AmazonPushLog>("/api/v1/amazon/publish", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  listMcpTools: () =>
+    request<{ server: string; endpoint: string; tools: McpToolInfo[] }>("/mcp/tools"),
 };

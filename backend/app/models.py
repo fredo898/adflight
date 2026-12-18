@@ -105,8 +105,10 @@ class CreativeVariant(Base):
     reference_ad_ids: Mapped[list] = mapped_column(JSON, default=list)
     asset_ids: Mapped[list] = mapped_column(JSON, default=list)
     approval_status: Mapped[str] = mapped_column(
-        String(32), default="in_review"
-    )  # draft | in_review | changes_requested | approved | published
+        String(32), default="pending"
+    )  # pending | approved | not_approved | published
+    share_token: Mapped[str] = mapped_column(String(32), unique=True, index=True, default=lambda: uuid4().hex[:12])
+    reviewer_note: Mapped[str | None] = mapped_column(Text)
     datadoe_creative_id: Mapped[str | None] = mapped_column(String(120))
     credits_spent: Mapped[int] = mapped_column(Integer, default=25)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
@@ -202,7 +204,7 @@ class SplitTest(Base):
 
 
 class DataDoePushLog(Base):
-    """Audit log of creative uploads pushed to Amazon Ads via DataDoe."""
+    """Audit log of creative uploads pushed to Amazon Ads via backend connector."""
 
     __tablename__ = "datadoe_push_logs"
 
@@ -217,3 +219,29 @@ class DataDoePushLog(Base):
     request_payload: Mapped[dict] = mapped_column(JSON, default=dict)
     response_payload: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class KeywordCreativePerformance(Base):
+    """Sponsored Ads keyword-level telemetry paired with the active creative theme."""
+
+    __tablename__ = "keyword_creative_performance"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    product_name: Mapped[str] = mapped_column(String(120), index=True)
+    asin: Mapped[str] = mapped_column(String(20), index=True)
+    campaign_id: Mapped[str] = mapped_column(String(120), index=True)
+    campaign_name: Mapped[str] = mapped_column(String(180))
+    ad_type: Mapped[str] = mapped_column(String(40), default="Sponsored Brand")
+    keyword: Mapped[str] = mapped_column(String(160), index=True)
+    keyword_cluster: Mapped[str] = mapped_column(String(80), index=True)  # e.g. Travel | School | Outdoor Trail
+    creative_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("creative_variants.id"))
+    active_creative_theme: Mapped[str] = mapped_column(String(120))  # e.g. Travel Lifestyle
+    impressions: Mapped[int] = mapped_column(Integer, default=0)
+    clicks: Mapped[int] = mapped_column(Integer, default=0)
+    ctr: Mapped[float] = mapped_column(Float, default=0.0)
+    conversions: Mapped[int] = mapped_column(Integer, default=0)
+    cvr: Mapped[float] = mapped_column(Float, default=0.0)
+    spend: Mapped[float] = mapped_column(Float, default=0.0)
+    sales: Mapped[float] = mapped_column(Float, default=0.0)
+    roas: Mapped[float] = mapped_column(Float, default=0.0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)

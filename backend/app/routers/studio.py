@@ -149,7 +149,7 @@ async def generate_creatives(
 @router.patch(
     "/creatives/{creative_id}/status",
     response_model=CreativeVariantOut,
-    summary="Update creative approval status",
+    summary="Approve or reject a creative (approved / not_approved / pending)",
 )
 def update_creative_status(
     creative_id: str,
@@ -160,6 +160,9 @@ def update_creative_status(
     if not creative:
         raise HTTPException(status_code=404, detail="Creative not found")
     creative.approval_status = payload.approval_status
+    if payload.reviewer_note is not None:
+        prefix = f"[{payload.reviewer_name}] " if payload.reviewer_name else ""
+        creative.reviewer_note = f"{prefix}{payload.reviewer_note}"
     db.commit()
     db.refresh(creative)
     return creative

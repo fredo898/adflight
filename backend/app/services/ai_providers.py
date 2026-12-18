@@ -337,15 +337,21 @@ async def run_ai_strategist(
     )
     return {
         "provider_used": "mock",
-        "answer": answer,
+        "answer": (
+            f"Looking at your Sponsored Ads keyword performance: {winner_label} ('{variant_b_headline}') leads "
+            f"with +{ctr_lift}% higher CTR ({split_test.b_ctr}% vs {split_test.a_ctr}%), +{cvr_lift}% CVR lift, "
+            f"and {split_test.b_roas}x ROAS. Across your Water Bottle campaigns, Travel keywords are converting at "
+            f"0.85% CTR (6.8x ROAS), while School keywords showing the same Travel creative drop to 0.40% CTR (3.3x ROAS) — "
+            f"swapping in a School-specific creative for those school-keyword campaigns is your highest-leverage win."
+        ),
         "creative_drivers": [
-            "Human-in-scene lifestyle visual adds immediate scale & emotional context on mobile SERPs",
-            "Second-person copy ('Made for You') improves click-through intent by +38%",
-            "Sustainability + durability pairing strengthens post-click conversion rate (15.7% CVR)",
+            "Travel water bottle creative matches Travel search intent (0.87% CTR) but misses School intent (0.40% CTR)",
+            "Human-in-scene lifestyle visual adds immediate scale & emotional context on mobile SERPs (+38% CTR)",
+            "Benefit-forward headline ('Made for You') lifts post-click conversion rate to 15.7% CVR",
         ],
         "recommended_next_tests": [
-            "Test Variant B lifestyle scene with a 15-second Sponsored Brands Video cutdown",
-            "Split-test a sustainability proof badge ('100% Recycled Nylon') vs clean borderless image",
-            "Promote Variant B via DataDoe to exact-match high-intent ASIN targeting ad groups",
+            "Push a dedicated School-focused water bottle creative to 'SB | Water Bottle | School & Campus' campaign",
+            "Split-test a commuter-focused creative for 'sustainable laptop commuter backpack' (currently 0.33% CTR)",
+            "Launch 3 silent 1-feature-per-video Sponsored Products clips (Waterproof, Quick-Load, Harness)",
         ],
     }
