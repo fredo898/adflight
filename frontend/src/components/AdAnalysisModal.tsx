@@ -100,21 +100,34 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
             <div className="md:col-span-4 bg-white rounded-xl border border-[#D8E0D8] p-4 flex flex-col justify-between">
               <div>
-                <div className="relative rounded-lg overflow-hidden aspect-[4/3] bg-[#1C2421] border border-[#E6ECE6]">
-                  <img
-                    src={resolveMediaUrl(ad.image_url)}
-                    alt={ad.headline}
-                    className="w-full h-full object-cover"
-                  />
-                  {isVideo && (
-                    <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center gap-1.5">
-                      <div className="w-12 h-12 rounded-full bg-[#0A5C36]/95 border-2 border-white text-white flex items-center justify-center shadow-lg">
-                        <Play className="w-5 h-5 fill-white ml-0.5" />
-                      </div>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-black/75 text-white">
-                        Running Amazon Video Ad
-                      </span>
-                    </div>
+                <div className="relative rounded-lg overflow-hidden aspect-[4/3] bg-black border border-[#E6ECE6]">
+                  {ad.video_url ? (
+                    <video
+                      src={ad.video_url}
+                      poster={resolveMediaUrl(ad.image_url)}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="w-full h-full object-contain bg-black"
+                    />
+                  ) : (
+                    <>
+                      <img
+                        src={resolveMediaUrl(ad.image_url)}
+                        alt={ad.headline}
+                        className="w-full h-full object-cover"
+                      />
+                      {isVideo && (
+                        <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center gap-1.5">
+                          <div className="w-12 h-12 rounded-full bg-[#0A5C36]/95 border-2 border-white text-white flex items-center justify-center shadow-lg">
+                            <Play className="w-5 h-5 fill-white ml-0.5" />
+                          </div>
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-black/75 text-white">
+                            Running Amazon Video Ad
+                          </span>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
                 <h3 className="text-sm font-bold text-[#1C2421] mt-3 leading-snug">

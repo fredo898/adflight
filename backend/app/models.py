@@ -55,6 +55,7 @@ class ScrapedAd(Base):
     marketplace: Mapped[str] = mapped_column(String(16), default="US")
     placement: Mapped[str] = mapped_column(String(64), default="Top of Search")
     image_url: Mapped[str] = mapped_column(String(500))
+    video_url: Mapped[str | None] = mapped_column(String(600))
     landing_url: Mapped[str | None] = mapped_column(String(500))
     rating: Mapped[float | None] = mapped_column(Float)
     review_count: Mapped[int | None] = mapped_column(Integer)

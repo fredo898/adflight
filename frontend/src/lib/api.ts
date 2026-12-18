@@ -70,6 +70,16 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  pullLiveVideos: (payload: {
+    asins: string[];
+    search_keyword: string;
+    marketplace: string;
+    max_reviews_scan?: number;
+  }) =>
+    request<AdSearchIngestResult>("/api/v1/ads/pull-videos", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   getAdAnalysis: (adId: string) => request<AdAnalysis>(`/api/v1/ads/${adId}/analysis`),
 
   // Asset Library

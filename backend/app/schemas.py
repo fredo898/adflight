@@ -42,6 +42,7 @@ class ScrapedAdOut(BaseModel):
     marketplace: str
     placement: str
     image_url: str
+    video_url: str | None = None
     landing_url: str | None = None
     rating: float | None = None
     review_count: int | None = None
@@ -67,6 +68,16 @@ class ApifyScrapeRequest(BaseModel):
     )
 
 
+class VideoPullRequest(BaseModel):
+    asins: list[str] = Field(
+        default_factory=lambda: ["B0D8J2ZB8P", "B0BZYCJK89"],
+        description="One or more Amazon ASINs to pull real playable MP4 videos from.",
+    )
+    search_keyword: str = Field(default="insulated water bottle")
+    marketplace: Literal["US", "UK", "DE", "CA", "JP"] = "US"
+    max_reviews_scan: int = Field(default=35, ge=5, le=80)
+
+
 class RawApifyItem(BaseModel):
     """Flexible representation of raw JSON items returned from Amazon search discovery."""
 
@@ -82,6 +93,7 @@ class RawApifyItem(BaseModel):
     imageUrl: str | None = None
     imageLarge: str | None = None
     thumbnailImage: str | None = None
+    videoUrl: str | None = None
     url: str | None = None
     stars: float | None = None
     reviewsCount: int | None = None

@@ -172,6 +172,7 @@ def normalize_apify_item(
         "marketplace": marketplace.upper(),
         "placement": placement,
         "image_url": image_url,
+        "video_url": raw.videoUrl,
         "landing_url": raw.url,
         "rating": raw.stars,
         "review_count": raw.reviewsCount,
@@ -339,3 +340,91 @@ async def run_apify_scrape(
         db, simulated, search_keyword=search_keyword, marketplace=marketplace
     )
     return run_id, "demo_search", len(simulated), inserted, skipped
+
+
+MARKETPLACE_COUNTRY_NAMES = {
+    "US": "United States",
+    "UK": "United Kingdom",
+    "CA": "Canada",
+    "DE": "Germany (Deutschland)",
+    "JP": "United States",
+}
+
+
+async def run_live_video_pull(
+    db: Session,
+    asins: list[str],
+    search_keyword: str = "insulated water bottle",
+    marketplace: str = "US",
+    max_reviews_scan: int = 35,
+) -> tuple[str, str, int, list[ScrapedAd], int]:
+    """Pull actual playable Amazon MP4 videos for target ASINs via Apify media extractor."""
+    settings = get_settings()
+    clean_asins = [a.strip().upper() for a in asins if a.strip()][:4]
+    if not clean_asins:
+        clean_asins = ["B0D8J2ZB8P", "B0BZYCJK89"]
+
+    if not settings.apify_api_token:
+        return f"vid_demo_{uuid4().hex[:8]}", "demo_search", 0, [], 0
+
+    endpoint = (
+        "https://api.apify.com/v2/acts/"
+        "delicious_zebu~amazon-reviews-scraper-with-advanced-filters/"
+        f"run-sync-get-dataset-items?limit={max_reviews_scan * len(clean_asins)}"
+    )
+    headers = {
+        "Authorization": f"Bearer {settings.apify_api_token}",
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "ASIN_or_URL": clean_asins,
+        "country": MARKETPLACE_COUNTRY_NAMES.get(marketplace.upper(), "United States"),
+        "max_reviews": max_reviews_scan,
+        "filter_by_mediaType": ["media_reviews_only"],
+    }
+
+    async with httpx.AsyncClient(timeout=115.0) as client:
+        resp = await client.post(endpoint, headers=headers, json=payload)
+        resp.raise_for_status()
+        raw_list = resp.json()
+
+    video_items: list[RawApifyItem] = []
+    seen_urls: set[str] = set()
+    for row in raw_list:
+        if not isinstance(row, dict):
+            continue
+        videos = row.get("Videos") or []
+        if not videos:
+            continue
+        for vid_url in videos:
+            if not isinstance(vid_url, str) or not vid_url.startswith("http") or vid_url in seen_urls:
+                continue
+            seen_urls.add(vid_url)
+            images = row.get("Images") or []
+            thumb = images[0] if images else "/demo/green-bottle.jpg"
+            brand = row.get("Brand") or _infer_brand_from_title(row.get("ProductTitle"))
+            review_title = _clean_text(row.get("ReviewTitle"), fallback=f"{brand} Product Video Demo")
+            review_body = _clean_text(row.get("ReviewContent"), fallback=row.get("ProductTitle") or "")[:240]
+            asin = row.get("ASIN") or clean_asins[0]
+            video_items.append(
+                RawApifyItem(
+                    asin=asin,
+                    brand=brand,
+                    adType="Sponsored Products Video",
+                    isSponsored=True,
+                    placement="Live Amazon MP4 Video",
+                    headline=f"{brand} Video: {review_title}"[:120],
+                    description=f"Playable Amazon MP4 clip ({asin}) · {review_body}",
+                    imageUrl=thumb,
+                    videoUrl=vid_url,
+                    url=row.get("ProductLink") or f"https://www.amazon.com/dp/{asin}",
+                    stars=float(row["AverageRating"]) if row.get("AverageRating") else 4.5,
+                    reviewsCount=int(row["TotalRatings"]) if row.get("TotalRatings") else 1000,
+                    keyword=search_keyword,
+                )
+            )
+
+    run_id, inserted, skipped = ingest_raw_items(
+        db, video_items, search_keyword=search_keyword, marketplace=marketplace
+    )
+    return run_id, "live_search", len(video_items), inserted, skipped

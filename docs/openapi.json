@@ -215,6 +215,47 @@
         }
       }
     },
+    "/api/v1/ads/pull-videos": {
+      "post": {
+        "tags": [
+          "Ads Discovery Library"
+        ],
+        "summary": "Pull actual playable Amazon MP4 product videos for target ASINs",
+        "operationId": "pull_live_amazon_videos_api_v1_ads_pull_videos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoPullRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApifyIngestResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ads/ingest-apify": {
       "post": {
         "tags": [
@@ -2924,6 +2965,17 @@
             ],
             "title": "Thumbnailimage"
           },
+          "videoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Videourl"
+          },
           "url": {
             "anyOf": [
               {
@@ -3094,6 +3146,17 @@
           "image_url": {
             "type": "string",
             "title": "Image Url"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
           },
           "landing_url": {
             "anyOf": [
@@ -3798,6 +3861,44 @@
           "sp_multi_video_slots"
         ],
         "title": "VideoBreakdown"
+      },
+      "VideoPullRequest": {
+        "properties": {
+          "asins": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Asins",
+            "description": "One or more Amazon ASINs to pull real playable MP4 videos from."
+          },
+          "search_keyword": {
+            "type": "string",
+            "title": "Search Keyword",
+            "default": "insulated water bottle"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "US",
+              "UK",
+              "DE",
+              "CA",
+              "JP"
+            ],
+            "title": "Marketplace",
+            "default": "US"
+          },
+          "max_reviews_scan": {
+            "type": "integer",
+            "maximum": 80.0,
+            "minimum": 5.0,
+            "title": "Max Reviews Scan",
+            "default": 35
+          }
+        },
+        "type": "object",
+        "title": "VideoPullRequest"
       },
       "WorkspaceOverview": {
         "properties": {

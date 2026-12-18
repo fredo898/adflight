@@ -14,9 +14,10 @@ from app.schemas import (
     ApifyIngestResult,
     ApifyScrapeRequest,
     ScrapedAdOut,
+    VideoPullRequest,
 )
 from app.services.ad_analysis_service import analyze_scraped_ad
-from app.services.apify_service import ingest_raw_items, run_apify_scrape
+from app.services.apify_service import ingest_raw_items, run_apify_scrape, run_live_video_pull
 
 router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
 
@@ -76,6 +77,36 @@ async def trigger_apify_scrape(
         marketplace=payload.marketplace,
         max_items=payload.max_items,
         use_live_apify=payload.use_live_apify,
+    )
+    return ApifyIngestResult(
+        run_id=run_id,
+        mode=mode,  # type: ignore[arg-type]
+        received_count=received,
+        cleaned_inserted_count=len(inserted),
+        duplicates_skipped=skipped,
+        ads=[ScrapedAdOut.model_validate(a) for a in inserted],
+    )
+
+
+@router.post(
+    "/pull-videos",
+    response_model=ApifyIngestResult,
+    summary="Pull actual playable Amazon MP4 product videos for target ASINs",
+)
+async def pull_live_amazon_videos(
+    payload: VideoPullRequest,
+    db: Session = Depends(get_db),
+) -> ApifyIngestResult:
+    asins = payload.asins
+    if not asins:
+        rows = db.query(ScrapedAd.asin).filter(ScrapedAd.asin.isnot(None)).distinct().limit(3).all()
+        asins = [r[0] for r in rows if r[0]]
+    run_id, mode, received, inserted, skipped = await run_live_video_pull(
+        db=db,
+        asins=asins,
+        search_keyword=payload.search_keyword,
+        marketplace=payload.marketplace,
+        max_reviews_scan=payload.max_reviews_scan,
     )
     return ApifyIngestResult(
         run_id=run_id,

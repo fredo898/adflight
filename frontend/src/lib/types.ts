@@ -29,6 +29,7 @@ export interface ScrapedAd {
   marketplace: string;
   placement: string;
   image_url: string;
+  video_url?: string | null;
   landing_url?: string | null;
   rating?: number | null;
   review_count?: number | null;
