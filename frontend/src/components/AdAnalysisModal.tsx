@@ -1,0 +1,300 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import {
+  ArrowUpRight,
+  CheckCircle2,
+  DollarSign,
+  ExternalLink,
+  Film,
+  Loader2,
+  MousePointerClick,
+  Sparkles,
+  Star,
+  Target,
+  TrendingUp,
+  Wand2,
+  X,
+} from "lucide-react";
+import { api, resolveMediaUrl } from "@/lib/api";
+import type { AdAnalysis, ScrapedAd } from "@/lib/types";
+
+interface AdAnalysisModalProps {
+  ad: ScrapedAd | null;
+  onClose: () => void;
+  onGenerateUpgrade: (ad: ScrapedAd, brief: string, targetFormat: "Sponsored Brand" | "Sponsored Products Video") => void;
+}
+
+export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisModalProps) {
+  const [analysis, setAnalysis] = useState<AdAnalysis | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ad) {
+      setAnalysis(null);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    api
+      .getAdAnalysis(ad.id)
+      .then((data) => setAnalysis(data))
+      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load analysis"))
+      .finally(() => setLoading(false));
+  }, [ad]);
+
+  if (!ad) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#063B23]/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-4xl bg-[#F8F6F0] rounded-2xl border border-[#C6D5CA] shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header */}
+        <div className="bg-[#063B23] text-[#F8F6F0] px-6 py-4 flex items-start justify-between gap-4">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-[#137A4B] text-white">
+                {ad.ad_type}
+              </span>
+              <span className="text-[11px] font-mono bg-white/10 text-[#CBE0D2] px-2 py-0.5 rounded">
+                Keyword: &quot;{ad.search_keyword}&quot;
+              </span>
+              {ad.asin && (
+                <span className="text-[11px] font-mono bg-white/10 text-[#CBE0D2] px-2 py-0.5 rounded">
+                  ASIN: {ad.asin}
+                </span>
+              )}
+            </div>
+            <h2 className="font-[family-name:var(--font-barlow-condensed)] text-2xl font-bold uppercase tracking-wide mt-1.5 leading-tight">
+              {ad.brand_name} — Creative Teardown &amp; Spend Intelligence
+            </h2>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close analysis"
+            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+          {/* Top Summary: Ad Visual + Estimated Spend/CTR/SOV KPIs */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+            {/* Ad Creative Preview Card */}
+            <div className="md:col-span-5 bg-white rounded-xl border border-[#D8E0D8] p-4 flex flex-col justify-between">
+              <div>
+                <div className="rounded-lg overflow-hidden aspect-[4/3] bg-[#F4F6F3] border border-[#E6ECE6]">
+                  <img
+                    src={resolveMediaUrl(ad.image_url)}
+                    alt={ad.headline}
+                    className="w-full h-full object-contain bg-white"
+                  />
+                </div>
+                <h3 className="text-sm font-bold text-[#1C2421] mt-3 leading-snug">
+                  {ad.headline}
+                </h3>
+                <p className="text-xs text-[#54645C] mt-1">{ad.subheadline}</p>
+              </div>
+              <div className="mt-3 pt-3 border-t border-[#EDF1ED] flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2 text-[#1C2421] font-semibold">
+                  {ad.rating && (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                      {ad.rating}
+                      {ad.review_count ? ` (${ad.review_count.toLocaleString()})` : ""}
+                    </span>
+                  )}
+                  {ad.price_display && <span className="text-[#0A5C36] font-bold">{ad.price_display}</span>}
+                </div>
+                {ad.landing_url && (
+                  <a
+                    href={ad.landing_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A5C36] hover:underline"
+                  >
+                    Amazon <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* KPIs & Criteria */}
+            <div className="md:col-span-7 flex flex-col justify-between gap-3">
+              {loading ? (
+                <div className="flex-1 bg-white rounded-xl border border-[#D8E0D8] p-8 flex items-center justify-center gap-2 text-sm text-[#4F6057]">
+                  <Loader2 className="w-4 h-4 animate-spin" /> Running creative &amp; spend analysis...
+                </div>
+              ) : error || !analysis ? (
+                <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-xs text-rose-900">
+                  {error || "Unable to analyze this ad."}
+                </div>
+              ) : (
+                <>
+                  {/* 3 Big KPI Tiles */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="bg-white rounded-xl border border-[#D8E0D8] p-3.5">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
+                        <DollarSign className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        Est. Monthly Spend
+                      </div>
+                      <div className="text-base font-bold text-[#063B23] mt-1.5">
+                        {analysis.estimated_monthly_spend_display}
+                      </div>
+                      <div className="text-[11px] text-[#5B6B63] mt-0.5">
+                        ~${analysis.estimated_cpc.toFixed(2)} CPC · {analysis.estimated_monthly_clicks.toLocaleString()} clicks/mo
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl border border-[#D8E0D8] p-3.5">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
+                        <MousePointerClick className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        Estimated CTR
+                      </div>
+                      <div className="flex items-baseline gap-1.5 mt-1.5">
+                        <span className="text-xl font-bold text-[#0A5C36]">
+                          {analysis.estimated_ctr}%
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            analysis.ctr_vs_benchmark_pct >= 0 ? "text-emerald-700" : "text-rose-700"
+                          }`}
+                        >
+                          {analysis.ctr_vs_benchmark_pct >= 0 ? "+" : ""}
+                          {analysis.ctr_vs_benchmark_pct}% vs avg
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[#5B6B63] mt-0.5">
+                        Category avg: {analysis.category_benchmark_ctr}%
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl border border-[#D8E0D8] p-3.5">
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-[#56685F]">
+                        <Target className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        Share of Voice
+                      </div>
+                      <div className="text-xl font-bold text-[#1C2421] mt-1.5">
+                        ~{analysis.estimated_impression_share_pct}%
+                      </div>
+                      <div className="text-[11px] text-[#5B6B63] mt-0.5">
+                        Score: {analysis.creative_score}/100 · {analysis.headline_char_count} chars
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Transparent Estimation Criteria */}
+                  <div className="bg-white rounded-xl border border-[#D8E0D8] p-4">
+                    <div className="text-xs font-bold uppercase tracking-wider text-[#063B23] mb-2.5 flex items-center gap-1.5">
+                      <TrendingUp className="w-3.5 h-3.5 text-[#0A5C36]" />
+                      How Spend &amp; CTR Were Estimated (Criteria)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {analysis.spend_criteria.map((c, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-lg bg-[#F7F8F5] border border-[#E3E9E2] p-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-[#1C2421]">{c.label}</span>
+                            <span className="text-[11px] font-bold text-[#0A5C36]">{c.value}</span>
+                          </div>
+                          <p className="text-[11px] text-[#55665D] mt-1 leading-snug">{c.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {analysis && (
+            <>
+              {/* Why This Ad Works */}
+              <div className="bg-white rounded-xl border border-[#D8E0D8] p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#063B23] mb-2.5 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#0A5C36]" />
+                  Why This Ad Works on &quot;{analysis.search_keyword}&quot;
+                </h3>
+                <ul className="space-y-2">
+                  {analysis.why_it_works.map((point, idx) => (
+                    <li key={idx} className="flex items-start gap-2 text-xs text-[#28352F] leading-relaxed">
+                      <CheckCircle2 className="w-4 h-4 text-[#0A5C36] shrink-0 mt-0.5" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* How We Can Improve & Beat It for Your Brand */}
+              <div className="bg-[#EDF5F0] rounded-xl border border-[#C6DDCE] p-4 space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#063B23] flex items-center gap-1.5">
+                  <ArrowUpRight className="w-4 h-4 text-[#0A5C36]" />
+                  How to Beat This Ad for Your Brand
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {analysis.improvement_opportunities.map((opp, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white rounded-xl border border-[#D4E3D9] p-3.5 flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="text-xs font-bold text-[#063B23]">{opp.area}</div>
+                        <div className="text-[11px] text-rose-800/90 mt-1">
+                          <strong>Gap:</strong> {opp.gap}
+                        </div>
+                        <div className="text-[11px] text-[#2B3932] mt-1.5 leading-relaxed">
+                          <strong>Play:</strong> {opp.action}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Sticky Action Footer: 1-Click Generate Sponsored Brand or Sponsored Products Video */}
+        {analysis && (
+          <div className="px-6 py-4 bg-white border-t border-[#DCE3DC] flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-[#54645C]">
+              Ready to outperform <strong>{ad.brand_name}</strong>? Auto-build an upgraded asset in AI Studio:
+            </span>
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                onClick={() => {
+                  onGenerateUpgrade(ad, analysis.sb_upgrade_brief, "Sponsored Brand");
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A5C36] hover:bg-[#063B23] text-white text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Wand2 className="w-3.5 h-3.5" />
+                Generate Better Sponsored Brand
+              </button>
+              <button
+                onClick={() => {
+                  onGenerateUpgrade(ad, analysis.sp_video_brief, "Sponsored Products Video");
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1C2421] hover:bg-[#063B23] text-[#F8F6F0] text-xs font-bold cursor-pointer transition-colors"
+              >
+                <Film className="w-3.5 h-3.5" />
+                Generate SP Video (1-Feature)
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

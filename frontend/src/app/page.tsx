@@ -7,6 +7,7 @@ import {
   ExternalLink,
   RefreshCw,
 } from "lucide-react";
+import { AdAnalysisModal } from "@/components/AdAnalysisModal";
 import { AdsLibraryPanel } from "@/components/AdsLibraryPanel";
 import { AiStudioPanel } from "@/components/AiStudioPanel";
 import { ApiExplorerPanel } from "@/components/ApiExplorerPanel";
@@ -44,7 +45,9 @@ export default function HomePage() {
 
   const [selectedReferenceIds, setSelectedReferenceIds] = useState<string[]>([]);
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+  const [inspectedAd, setInspectedAd] = useState<ScrapedAd | null>(null);
   const [prefillPrompt, setPrefillPrompt] = useState<string | null>(null);
+  const [prefillAdType, setPrefillAdType] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -110,6 +113,18 @@ export default function HomePage() {
 
   function handleCreateFromMismatch(brief: string) {
     setPrefillPrompt(brief);
+    setPrefillAdType("Sponsored Brand");
+    setActiveTab("studio");
+  }
+
+  function handleGenerateUpgradeFromAd(
+    ad: ScrapedAd,
+    brief: string,
+    targetFormat: "Sponsored Brand" | "Sponsored Products Video"
+  ) {
+    setSelectedReferenceIds((prev) => (prev.includes(ad.id) ? prev : [ad.id, ...prev]));
+    setPrefillPrompt(brief);
+    setPrefillAdType(targetFormat);
     setActiveTab("studio");
   }
 
@@ -180,6 +195,7 @@ export default function HomePage() {
                     ads={ads}
                     selectedReferenceIds={selectedReferenceIds}
                     onToggleReference={toggleReference}
+                    onInspectAd={setInspectedAd}
                     onRefresh={loadAll}
                     compact
                     onExpand={() => setActiveTab("ads")}
@@ -205,6 +221,7 @@ export default function HomePage() {
                     selectedReferenceIds={selectedReferenceIds}
                     selectedAssetIds={selectedAssetIds}
                     prefillPrompt={prefillPrompt}
+                    prefillAdType={prefillAdType}
                     onToggleReference={toggleReference}
                     onRefresh={loadAll}
                     onOpenDiscussion={() => setActiveTab("discussions")}
@@ -230,6 +247,7 @@ export default function HomePage() {
               ads={ads}
               selectedReferenceIds={selectedReferenceIds}
               onToggleReference={toggleReference}
+              onInspectAd={setInspectedAd}
               onRefresh={loadAll}
             />
           )}
@@ -251,6 +269,7 @@ export default function HomePage() {
               selectedReferenceIds={selectedReferenceIds}
               selectedAssetIds={selectedAssetIds}
               prefillPrompt={prefillPrompt}
+              prefillAdType={prefillAdType}
               onToggleReference={toggleReference}
               onRefresh={loadAll}
               onOpenDiscussion={() => setActiveTab("discussions")}
@@ -280,6 +299,12 @@ export default function HomePage() {
           )}
         </div>
       </main>
+
+      <AdAnalysisModal
+        ad={inspectedAd}
+        onClose={() => setInspectedAd(null)}
+        onGenerateUpgrade={handleGenerateUpgradeFromAd}
+      />
     </div>
   );
 }

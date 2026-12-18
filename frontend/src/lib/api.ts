@@ -1,4 +1,5 @@
 import type {
+  AdAnalysis,
   AdSearchIngestResult,
   AmazonConnectionStatus,
   AmazonPushLog,
@@ -69,6 +70,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  getAdAnalysis: (adId: string) => request<AdAnalysis>(`/api/v1/ads/${adId}/analysis`),
 
   // Asset Library
   listAssets: () => request<BrandAsset[]>("/api/v1/assets"),

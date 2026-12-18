@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import BrandAsset, CreativeVariant, DataDoePushLog, KeywordCreativePerformance, ScrapedAd
 from app.routers.performance import compute_keyword_mismatches
+from app.services.ad_analysis_service import analyze_scraped_ad
 from app.services.ai_providers import generate_ad_creatives
 from app.services.amazon_compliance import evaluate_creative_compliance
 from app.services.datadoe_service import push_creative_via_datadoe
@@ -29,6 +30,34 @@ from app.services.datadoe_service import push_creative_via_datadoe
 router = APIRouter(tags=["AdFlight MCP Server"])
 
 MCP_TOOLS: list[dict[str, Any]] = [
+    {
+        "name": "analyze_ad_creative",
+        "description": (
+            "Run a deep-dive teardown on a specific Sponsored Brand or Sponsored Products ad in the library: "
+            "estimated monthly spend, estimated CTR vs category benchmark, transparent criteria, why it works, "
+            "and concrete Sponsored Brand & Sponsored Products Video improvements."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "ad_id": {"type": "string", "description": "ID of the ad from the Ads Library"},
+                "keyword": {"type": "string", "description": "Optional keyword to analyze the top ad for if ad_id is omitted"},
+            },
+        },
+    },
+    {
+        "name": "get_keyword_ad_landscape",
+        "description": (
+            "Return all discovered Amazon Sponsored Brand and Sponsored Products ads grouped by search keyword, "
+            "including brand names, prices, ratings, and quality scores."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "keyword": {"type": "string", "description": "Optional keyword filter"},
+            },
+        },
+    },
     {
         "name": "get_sponsored_ads_performance",
         "description": (
@@ -127,6 +156,44 @@ def list_mcp_tools_http() -> dict[str, Any]:
 
 
 async def _execute_tool(name: str, args: dict[str, Any], db: Session) -> dict[str, Any]:
+    if name == "get_keyword_ad_landscape":
+        query = db.query(ScrapedAd)
+        if args.get("keyword"):
+            query = query.filter(ScrapedAd.search_keyword.ilike(f"%{args['keyword']}%"))
+        ads = query.all()
+        grouped: dict[str, list[dict[str, Any]]] = {}
+        for a in ads:
+            grouped.setdefault(a.search_keyword, []).append(
+                {
+                    "ad_id": a.id,
+                    "brand_name": a.brand_name,
+                    "ad_type": a.ad_type,
+                    "headline": a.headline,
+                    "placement": a.placement,
+                    "price": a.price_display,
+                    "rating": a.rating,
+                    "review_count": a.review_count,
+                    "quality_score": a.quality_score,
+                }
+            )
+        return {"keywords_tracked": len(grouped), "landscape": grouped}
+
+    if name == "analyze_ad_creative":
+        ad = None
+        if args.get("ad_id"):
+            ad = db.query(ScrapedAd).filter(ScrapedAd.id == args["ad_id"]).first()
+        elif args.get("keyword"):
+            ad = (
+                db.query(ScrapedAd)
+                .filter(ScrapedAd.search_keyword.ilike(f"%{args['keyword']}%"))
+                .first()
+            )
+        else:
+            ad = db.query(ScrapedAd).first()
+        if not ad:
+            return {"error": "No matching ad found in Ads Library"}
+        return analyze_scraped_ad(ad)
+
     if name == "get_sponsored_ads_performance":
         query = db.query(KeywordCreativePerformance)
         if args.get("product_name"):

@@ -47,6 +47,45 @@ export interface AdSearchIngestResult {
   ads: ScrapedAd[];
 }
 
+export interface SpendCriterion {
+  label: string;
+  value: string;
+  impact: string;
+  detail: string;
+}
+
+export interface ImprovementOpportunity {
+  area: string;
+  gap: string;
+  action: string;
+}
+
+export interface AdAnalysis {
+  ad_id: string;
+  brand_name: string;
+  ad_type: string;
+  search_keyword: string;
+  marketplace: string;
+  placement: string;
+  estimated_monthly_spend_low: number;
+  estimated_monthly_spend_high: number;
+  estimated_monthly_spend_display: string;
+  estimated_cpc: number;
+  estimated_ctr: number;
+  category_benchmark_ctr: number;
+  ctr_vs_benchmark_pct: number;
+  estimated_impression_share_pct: number;
+  estimated_monthly_clicks: number;
+  creative_score: number;
+  headline_char_count: number;
+  amazon_compliance_passed: boolean;
+  spend_criteria: SpendCriterion[];
+  why_it_works: string[];
+  improvement_opportunities: ImprovementOpportunity[];
+  sb_upgrade_brief: string;
+  sp_video_brief: string;
+}
+
 export interface BrandAsset {
   id: string;
   title: string;

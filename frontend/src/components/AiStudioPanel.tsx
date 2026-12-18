@@ -19,6 +19,7 @@ interface AiStudioPanelProps {
   selectedReferenceIds: string[];
   selectedAssetIds: string[];
   prefillPrompt?: string | null;
+  prefillAdType?: string | null;
   onToggleReference: (id: string) => void;
   onRefresh: () => Promise<void>;
   onOpenDiscussion: (creative: CreativeVariant) => void;
@@ -39,6 +40,7 @@ export function AiStudioPanel({
   selectedReferenceIds,
   selectedAssetIds,
   prefillPrompt,
+  prefillAdType,
   onToggleReference,
   onRefresh,
   onOpenDiscussion,
@@ -59,7 +61,10 @@ export function AiStudioPanel({
     if (prefillPrompt) {
       setPrompt(prefillPrompt);
     }
-  }, [prefillPrompt]);
+    if (prefillAdType) {
+      setAdType(prefillAdType);
+    }
+  }, [prefillPrompt, prefillAdType]);
 
   const visibleCreatives = compact ? creatives.slice(0, 2) : creatives;
 

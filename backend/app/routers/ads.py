@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import ScrapedAd
 from app.schemas import (
+    AdAnalysisOut,
     ApifyIngestRequest,
     ApifyIngestResult,
     ApifyScrapeRequest,
     ScrapedAdOut,
 )
+from app.services.ad_analysis_service import analyze_scraped_ad
 from app.services.apify_service import ingest_raw_items, run_apify_scrape
 
 router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
@@ -22,6 +24,8 @@ router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
 @router.get("", response_model=list[ScrapedAdOut], summary="List cleaned Amazon Sponsored Ads")
 def list_ads(
     ad_type: str | None = Query(default=None, description="Filter by Sponsored Brand, Sponsored Display, or Sponsored Products"),
+    brand: str | None = Query(default=None, description="Filter by one or more comma-separated brand names"),
+    keyword: str | None = Query(default=None, description="Filter by search keyword"),
     q: str | None = Query(default=None, description="Search headline, brand, or keyword"),
     limit: int = Query(default=50, ge=1, le=200),
     db: Session = Depends(get_db),
@@ -29,6 +33,12 @@ def list_ads(
     query = db.query(ScrapedAd)
     if ad_type and ad_type.lower() != "all":
         query = query.filter(ScrapedAd.ad_type == ad_type)
+    if brand:
+        brands = [b.strip() for b in brand.split(",") if b.strip()]
+        if brands:
+            query = query.filter(ScrapedAd.brand_name.in_(brands))
+    if keyword and keyword.lower() != "all":
+        query = query.filter(ScrapedAd.search_keyword.ilike(f"%{keyword.strip()}%"))
     if q:
         pattern = f"%{q.strip()}%"
         query = query.filter(
@@ -37,6 +47,18 @@ def list_ads(
             | (ScrapedAd.search_keyword.ilike(pattern))
         )
     return query.order_by(desc(ScrapedAd.created_at)).limit(limit).all()
+
+
+@router.get(
+    "/{ad_id}/analysis",
+    response_model=AdAnalysisOut,
+    summary="Get deep-dive creative teardown, estimated spend/CTR criteria, and brand improvement plan",
+)
+def get_ad_analysis(ad_id: str, db: Session = Depends(get_db)) -> AdAnalysisOut:
+    ad = db.query(ScrapedAd).filter(ScrapedAd.id == ad_id).first()
+    if not ad:
+        raise HTTPException(status_code=404, detail="Ad not found")
+    return AdAnalysisOut(**analyze_scraped_ad(ad))
 
 
 @router.post(

@@ -71,6 +71,18 @@ def test_full_creative_pipeline():
         assert ad["headline"] == "Ultra-Light Rain Shell"
         assert ad["price_display"] == "$199"
 
+        # 3b. Brand filtering & deep-dive Ad Analysis teardown
+        by_brand = client.get("/api/v1/ads?brand=RidgeLine")
+        assert by_brand.status_code == 200
+        assert len(by_brand.json()) == 1
+        analysis = client.get(f"/api/v1/ads/{ad['id']}/analysis")
+        assert analysis.status_code == 200
+        a_data = analysis.json()
+        assert a_data["estimated_ctr"] > 0
+        assert a_data["estimated_monthly_spend_high"] >= a_data["estimated_monthly_spend_low"]
+        assert len(a_data["spend_criteria"]) == 4
+        assert len(a_data["improvement_opportunities"]) == 3
+
         # 4. Brand asset upload
         upload = client.post(
             "/api/v1/assets/upload",

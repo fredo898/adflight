@@ -38,6 +38,42 @@
             "description": "Filter by Sponsored Brand, Sponsored Display, or Sponsored Products"
           },
           {
+            "name": "brand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by one or more comma-separated brand names",
+              "title": "Brand"
+            },
+            "description": "Filter by one or more comma-separated brand names"
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filter by search keyword",
+              "title": "Keyword"
+            },
+            "description": "Filter by search keyword"
+          },
+          {
             "name": "q",
             "in": "query",
             "required": false,
@@ -79,6 +115,48 @@
                     "$ref": "#/components/schemas/ScrapedAdOut"
                   },
                   "title": "Response List Ads Api V1 Ads Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ads/{ad_id}/analysis": {
+      "get": {
+        "tags": [
+          "Ads Discovery Library"
+        ],
+        "summary": "Get deep-dive creative teardown, estimated spend/CTR criteria, and brand improvement plan",
+        "operationId": "get_ad_analysis_api_v1_ads__ad_id__analysis_get",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ad Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdAnalysisOut"
                 }
               }
             }
@@ -1277,6 +1355,138 @@
   },
   "components": {
     "schemas": {
+      "AdAnalysisOut": {
+        "properties": {
+          "ad_id": {
+            "type": "string",
+            "title": "Ad Id"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "ad_type": {
+            "type": "string",
+            "title": "Ad Type"
+          },
+          "search_keyword": {
+            "type": "string",
+            "title": "Search Keyword"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "placement": {
+            "type": "string",
+            "title": "Placement"
+          },
+          "estimated_monthly_spend_low": {
+            "type": "integer",
+            "title": "Estimated Monthly Spend Low"
+          },
+          "estimated_monthly_spend_high": {
+            "type": "integer",
+            "title": "Estimated Monthly Spend High"
+          },
+          "estimated_monthly_spend_display": {
+            "type": "string",
+            "title": "Estimated Monthly Spend Display"
+          },
+          "estimated_cpc": {
+            "type": "number",
+            "title": "Estimated Cpc"
+          },
+          "estimated_ctr": {
+            "type": "number",
+            "title": "Estimated Ctr"
+          },
+          "category_benchmark_ctr": {
+            "type": "number",
+            "title": "Category Benchmark Ctr"
+          },
+          "ctr_vs_benchmark_pct": {
+            "type": "number",
+            "title": "Ctr Vs Benchmark Pct"
+          },
+          "estimated_impression_share_pct": {
+            "type": "integer",
+            "title": "Estimated Impression Share Pct"
+          },
+          "estimated_monthly_clicks": {
+            "type": "integer",
+            "title": "Estimated Monthly Clicks"
+          },
+          "creative_score": {
+            "type": "integer",
+            "title": "Creative Score"
+          },
+          "headline_char_count": {
+            "type": "integer",
+            "title": "Headline Char Count"
+          },
+          "amazon_compliance_passed": {
+            "type": "boolean",
+            "title": "Amazon Compliance Passed"
+          },
+          "spend_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/SpendCriterion"
+            },
+            "type": "array",
+            "title": "Spend Criteria"
+          },
+          "why_it_works": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Why It Works"
+          },
+          "improvement_opportunities": {
+            "items": {
+              "$ref": "#/components/schemas/ImprovementOpportunity"
+            },
+            "type": "array",
+            "title": "Improvement Opportunities"
+          },
+          "sb_upgrade_brief": {
+            "type": "string",
+            "title": "Sb Upgrade Brief"
+          },
+          "sp_video_brief": {
+            "type": "string",
+            "title": "Sp Video Brief"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_id",
+          "brand_name",
+          "ad_type",
+          "search_keyword",
+          "marketplace",
+          "placement",
+          "estimated_monthly_spend_low",
+          "estimated_monthly_spend_high",
+          "estimated_monthly_spend_display",
+          "estimated_cpc",
+          "estimated_ctr",
+          "category_benchmark_ctr",
+          "ctr_vs_benchmark_pct",
+          "estimated_impression_share_pct",
+          "estimated_monthly_clicks",
+          "creative_score",
+          "headline_char_count",
+          "amazon_compliance_passed",
+          "spend_criteria",
+          "why_it_works",
+          "improvement_opportunities",
+          "sb_upgrade_brief",
+          "sp_video_brief"
+        ],
+        "title": "AdAnalysisOut"
+      },
       "AmazonConnectionStatusOut": {
         "properties": {
           "mode": {
@@ -2287,6 +2497,29 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "ImprovementOpportunity": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "gap": {
+            "type": "string",
+            "title": "Gap"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "gap",
+          "action"
+        ],
+        "title": "ImprovementOpportunity"
+      },
       "JsonRpcRequest": {
         "properties": {
           "jsonrpc": {
@@ -2947,6 +3180,34 @@
           "created_at"
         ],
         "title": "ScrapedAdOut"
+      },
+      "SpendCriterion": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "impact": {
+            "type": "string",
+            "title": "Impact"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value",
+          "impact",
+          "detail"
+        ],
+        "title": "SpendCriterion"
       },
       "SplitTestCreate": {
         "properties": {

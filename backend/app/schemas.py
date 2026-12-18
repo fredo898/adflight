@@ -111,6 +111,45 @@ class ApifyIngestResult(BaseModel):
     ads: list[ScrapedAdOut]
 
 
+class SpendCriterion(BaseModel):
+    label: str
+    value: str
+    impact: str
+    detail: str
+
+
+class ImprovementOpportunity(BaseModel):
+    area: str
+    gap: str
+    action: str
+
+
+class AdAnalysisOut(BaseModel):
+    ad_id: str
+    brand_name: str
+    ad_type: str
+    search_keyword: str
+    marketplace: str
+    placement: str
+    estimated_monthly_spend_low: int
+    estimated_monthly_spend_high: int
+    estimated_monthly_spend_display: str
+    estimated_cpc: float
+    estimated_ctr: float
+    category_benchmark_ctr: float
+    ctr_vs_benchmark_pct: float
+    estimated_impression_share_pct: int
+    estimated_monthly_clicks: int
+    creative_score: int
+    headline_char_count: int
+    amazon_compliance_passed: bool
+    spend_criteria: list[SpendCriterion]
+    why_it_works: list[str]
+    improvement_opportunities: list[ImprovementOpportunity]
+    sb_upgrade_brief: str
+    sp_video_brief: str
+
+
 # ---------- Asset Library ----------
 class BrandAssetOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

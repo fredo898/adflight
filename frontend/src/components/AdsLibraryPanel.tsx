@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ArrowRight,
+  BarChart2,
   BookOpen,
+  Building2,
   CheckCircle2,
   Filter,
   Loader2,
@@ -12,6 +14,7 @@ import {
   Search,
   Sparkles,
   Star,
+  Tag,
 } from "lucide-react";
 import { api, resolveMediaUrl } from "@/lib/api";
 import type { ScrapedAd } from "@/lib/types";
@@ -20,6 +23,7 @@ interface AdsLibraryPanelProps {
   ads: ScrapedAd[];
   selectedReferenceIds: string[];
   onToggleReference: (id: string) => void;
+  onInspectAd: (ad: ScrapedAd) => void;
   onRefresh: () => Promise<void>;
   compact?: boolean;
   onExpand?: () => void;
@@ -31,26 +35,55 @@ export function AdsLibraryPanel({
   ads,
   selectedReferenceIds,
   onToggleReference,
+  onInspectAd,
   onRefresh,
   compact = false,
   onExpand,
 }: AdsLibraryPanelProps) {
   const [activeType, setActiveType] = useState<string>("All");
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [activeKeyword, setActiveKeyword] = useState<string>("All");
   const [searchText, setSearchText] = useState("");
-  const [scrapeKeyword, setScrapeKeyword] = useState("insulated travel water bottle");
+  const [scrapeKeyword, setScrapeKeyword] = useState("insulated water bottle");
   const [marketplace, setMarketplace] = useState("US");
   const [scraping, setScraping] = useState(false);
   const [scrapeMessage, setScrapeMessage] = useState<string | null>(null);
   const [showScrapeForm, setShowScrapeForm] = useState(false);
 
+  const uniqueBrands = useMemo(() => {
+    const counts = new Map<string, number>();
+    ads.forEach((a) => counts.set(a.brand_name, (counts.get(a.brand_name) || 0) + 1));
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([name, count]) => ({ name, count }));
+  }, [ads]);
+
+  const uniqueKeywords = useMemo(() => {
+    const set = new Set<string>();
+    ads.forEach((a) => {
+      if (a.search_keyword) set.add(a.search_keyword);
+    });
+    return Array.from(set);
+  }, [ads]);
+
+  function toggleBrand(brand: string) {
+    setSelectedBrands((prev) =>
+      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand]
+    );
+  }
+
   const filteredAds = ads.filter((ad) => {
     const matchesType = activeType === "All" || ad.ad_type === activeType;
+    const matchesBrand =
+      selectedBrands.length === 0 || selectedBrands.includes(ad.brand_name);
+    const matchesKeyword =
+      activeKeyword === "All" || ad.search_keyword === activeKeyword;
     const matchesSearch =
       !searchText.trim() ||
       ad.headline.toLowerCase().includes(searchText.toLowerCase()) ||
       ad.brand_name.toLowerCase().includes(searchText.toLowerCase()) ||
       ad.search_keyword.toLowerCase().includes(searchText.toLowerCase());
-    return matchesType && matchesSearch;
+    return matchesType && matchesBrand && matchesKeyword && matchesSearch;
   });
 
   const visibleAds = compact ? filteredAds.slice(0, 3) : filteredAds;
@@ -88,7 +121,7 @@ export function AdsLibraryPanel({
             1) Ads Library
           </h2>
           <span className="text-[11px] bg-white/10 text-[#C8DDD0] px-2 py-0.5 rounded-full">
-            Live Ad Discovery
+            Click any ad for Spend &amp; CTR Teardown
           </span>
         </div>
         <button
@@ -142,8 +175,8 @@ export function AdsLibraryPanel({
         </form>
       )}
 
-      {/* Filter pills & search */}
-      <div className="px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+      {/* Filter Row 1: Ad Types + Search */}
+      <div className="px-4 pt-3 pb-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {AD_TYPES.map((type) => {
             const active = activeType === type;
@@ -163,22 +196,93 @@ export function AdsLibraryPanel({
           })}
         </div>
         {!compact && (
-          <div className="relative min-w-[200px]">
+          <div className="relative min-w-[210px]">
             <Search className="w-3.5 h-3.5 text-[#5D6D65] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Filter brand or keyword..."
+              placeholder="Filter brand, ASIN, or keyword..."
               className="w-full pl-8 pr-3 py-1 text-xs rounded-full border border-[#D3DBD4] bg-white focus:outline-none focus:ring-1 focus:ring-[#0A5C36]"
             />
           </div>
         )}
       </div>
 
+      {/* Filter Row 2: Multi-Brand Selector + Keyword Selector */}
+      <div className="px-4 py-2 space-y-2 border-b border-[#EAEEE9] bg-[#F8F6F0]/60">
+        {/* Brands Selector */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-[#4D5F56] mr-1">
+            <Building2 className="w-3 h-3 text-[#0A5C36]" /> Brands:
+          </span>
+          <button
+            onClick={() => setSelectedBrands([])}
+            className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border cursor-pointer transition-colors ${
+              selectedBrands.length === 0
+                ? "bg-[#063B23] text-white border-[#063B23]"
+                : "bg-white text-[#3B4C43] border-[#D3DBD4] hover:border-[#0A5C36]"
+            }`}
+          >
+            All ({ads.length})
+          </button>
+          {uniqueBrands.map((b) => {
+            const selected = selectedBrands.includes(b.name);
+            return (
+              <button
+                key={b.name}
+                onClick={() => toggleBrand(b.name)}
+                className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border cursor-pointer transition-colors ${
+                  selected
+                    ? "bg-[#137A4B] text-white border-[#137A4B]"
+                    : "bg-white text-[#1C2421] border-[#D3DBD4] hover:border-[#0A5C36]"
+                }`}
+              >
+                {b.name} ({b.count})
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Keyword Selector (expanded view or when multiple keywords exist) */}
+        {uniqueKeywords.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-[#4D5F56] mr-1">
+              <Tag className="w-3 h-3 text-[#0A5C36]" /> Keywords:
+            </span>
+            <button
+              onClick={() => setActiveKeyword("All")}
+              className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border cursor-pointer transition-colors ${
+                activeKeyword === "All"
+                  ? "bg-[#063B23] text-white border-[#063B23]"
+                  : "bg-white text-[#3B4C43] border-[#D3DBD4] hover:border-[#0A5C36]"
+              }`}
+            >
+              All Keywords
+            </button>
+            {uniqueKeywords.map((kw) => {
+              const active = activeKeyword === kw;
+              return (
+                <button
+                  key={kw}
+                  onClick={() => setActiveKeyword(kw)}
+                  className={`px-2.5 py-0.5 rounded-md text-[11px] font-semibold border cursor-pointer transition-colors ${
+                    active
+                      ? "bg-[#0A5C36] text-white border-[#0A5C36]"
+                      : "bg-white text-[#1C2421] border-[#D3DBD4] hover:border-[#0A5C36]"
+                  }`}
+                >
+                  &quot;{kw}&quot;
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* Ad Cards Grid */}
       <div
-        className={`p-4 pt-2 grid gap-3 ${
+        className={`p-4 pt-3 grid gap-3 ${
           compact ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
         }`}
       >
@@ -187,10 +291,11 @@ export function AdsLibraryPanel({
           return (
             <div
               key={ad.id}
-              className={`group rounded-xl border bg-white p-3 flex flex-col justify-between transition-all ${
+              onClick={() => onInspectAd(ad)}
+              className={`group rounded-xl border bg-white p-3 flex flex-col justify-between transition-all cursor-pointer ${
                 isRef
                   ? "border-[#0A5C36] ring-2 ring-[#0A5C36]/20"
-                  : "border-[#DCE3DC] hover:border-[#137A4B]/60"
+                  : "border-[#DCE3DC] hover:border-[#0A5C36] hover:shadow-md"
               }`}
             >
               <div>
@@ -205,7 +310,7 @@ export function AdsLibraryPanel({
 
                 <div className="grid grid-cols-12 gap-2.5 items-center">
                   <div className="col-span-7">
-                    <h3 className="text-sm font-bold leading-snug text-[#1C2421] line-clamp-2">
+                    <h3 className="text-sm font-bold leading-snug text-[#1C2421] line-clamp-2 group-hover:text-[#0A5C36] transition-colors">
                       {ad.headline}
                     </h3>
                     <p className="text-[11px] text-[#516058] mt-1 line-clamp-2">
@@ -222,39 +327,59 @@ export function AdsLibraryPanel({
                 </div>
               </div>
 
-              <div className="mt-3 pt-2.5 border-t border-[#ECEFE9] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-[#063B23] truncate uppercase tracking-tight">
-                    {ad.brand_name}
+              <div className="mt-3 pt-2.5 border-t border-[#ECEFE9] space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold text-[#063B23] truncate uppercase tracking-tight">
+                      {ad.brand_name}
+                    </div>
+                    <div className="text-[10px] text-[#5B6B63] flex items-center gap-1.5">
+                      {ad.rating && (
+                        <span className="inline-flex items-center gap-0.5">
+                          <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
+                          {ad.rating}
+                        </span>
+                      )}
+                      {ad.price_display && <span>{ad.price_display}</span>}
+                    </div>
                   </div>
-                  <div className="text-[10px] text-[#5B6B63] flex items-center gap-1.5">
-                    {ad.rating && (
-                      <span className="inline-flex items-center gap-0.5">
-                        <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
-                        {ad.rating}
-                      </span>
-                    )}
-                    {ad.price_display && <span>{ad.price_display}</span>}
-                  </div>
+                  <span className="text-[10px] font-mono text-[#5B6B63] bg-[#F4F6F3] px-1.5 py-0.5 rounded truncate max-w-[115px]">
+                    {ad.search_keyword}
+                  </span>
                 </div>
-                <button
-                  onClick={() => onToggleReference(ad.id)}
-                  className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-md transition-colors cursor-pointer ${
-                    isRef
-                      ? "bg-[#0A5C36] text-white"
-                      : "bg-[#F1F5F2] text-[#063B23] hover:bg-[#0A5C36] hover:text-white"
-                  }`}
-                >
-                  {isRef ? (
-                    <>
-                      <CheckCircle2 className="w-3 h-3" /> Referenced
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="w-3 h-3" /> Use Ref
-                    </>
-                  )}
-                </button>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInspectAd(ad);
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1 text-[11px] font-bold px-2 py-1.5 rounded-lg bg-[#063B23] hover:bg-[#0A5C36] text-white transition-colors cursor-pointer"
+                  >
+                    <BarChart2 className="w-3 h-3" /> Analyze Ad
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleReference(ad.id);
+                    }}
+                    className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                      isRef
+                        ? "bg-[#0A5C36] text-white"
+                        : "bg-[#F1F5F2] text-[#063B23] hover:bg-[#0A5C36] hover:text-white"
+                    }`}
+                  >
+                    {isRef ? (
+                      <>
+                        <CheckCircle2 className="w-3 h-3" /> Ref
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3 h-3" /> Ref
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           );
@@ -267,7 +392,7 @@ export function AdsLibraryPanel({
             onClick={onExpand}
             className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-1.5 rounded-full bg-[#063B23] hover:bg-[#0A5C36] text-[#F8F6F0] transition-colors cursor-pointer"
           >
-            View More Ads ({ads.length}) <ArrowRight className="w-3.5 h-3.5" />
+            Explore All Brands &amp; Ads ({ads.length}) <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
