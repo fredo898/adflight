@@ -129,6 +129,7 @@ export const api = {
     search_keyword: string;
     marketplace: string;
     max_items: number;
+    max_pages?: number;
     use_live_apify: boolean;
   }) =>
     request<AdSearchIngestResult>("/api/v1/ads/scrape", {

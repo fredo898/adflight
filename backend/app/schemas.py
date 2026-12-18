@@ -61,7 +61,8 @@ class ApifyScrapeRequest(BaseModel):
         description="Amazon search query to pull Sponsored Brand, Display, and Products ads for.",
     )
     marketplace: Literal["US", "UK", "DE", "CA", "JP"] = "US"
-    max_items: int = Field(default=6, ge=1, le=50)
+    max_items: int = Field(default=25, ge=1, le=60)
+    max_pages: int = Field(default=2, ge=1, le=5)
     use_live_apify: bool | None = Field(
         default=None,
         description="When omitted or true and the live search token is configured, pulls live Amazon SERP results automatically.",

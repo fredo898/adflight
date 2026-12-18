@@ -657,7 +657,7 @@ export function ProjectsHubPanel({
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#0A5C36] text-[#063B23] hover:bg-[#EDF5F0] text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {scanning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-                {scanning ? "Scanning Live SERP..." : "Pull Fresh Live SERP"}
+                {scanning ? "Scanning 25–30 Live Ads..." : "Pull 25–30 Live Competitor Ads"}
               </button>
               <button
                 type="button"

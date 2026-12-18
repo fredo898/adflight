@@ -233,6 +233,7 @@ async def trigger_apify_scrape(
         search_keyword=payload.search_keyword,
         marketplace=payload.marketplace,
         max_items=payload.max_items,
+        max_pages=payload.max_pages,
         use_live_apify=payload.use_live_apify,
     )
     return ApifyIngestResult(

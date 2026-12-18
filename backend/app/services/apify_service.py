@@ -548,7 +548,7 @@ async def _enrich_asins_via_apify(
     headers: dict[str, str],
 ) -> dict[str, dict[str, Any]]:
     """Fetch true brand, rating, review count, price & monthly volume for scraped ASINs."""
-    unique_asins = list(dict.fromkeys(a for a in asins if a and a.startswith("B0")))[:10]
+    unique_asins = list(dict.fromkeys(a for a in asins if a and a.startswith("B0")))[:25]
     if not unique_asins:
         return {}
     domain = MARKETPLACE_DOMAIN_MAP.get(marketplace.upper(), "amazon.com")
@@ -578,12 +578,23 @@ async def run_apify_scrape(
     db: Session,
     search_keyword: str,
     marketplace: str = "US",
-    max_items: int = 8,
+    max_items: int = 25,
     use_live_apify: bool | None = None,
+    max_pages: int = 2,
+    search_keywords: list[str] | None = None,
 ) -> tuple[str, str, int, list[ScrapedAd], int]:
-    """Run live Amazon Sponsored Brands, Video & Product Ads discovery (or demo fallback)."""
+    """Run live Amazon Sponsored Brands, Video & Product Ads discovery (or demo fallback).
+
+    Supports multi-keyword batching (`search_keywords`) and multi-page pagination
+    (`max_pages=2..3`) in a single Apify run to collect 20-30+ competitor ads
+    and multiple live SBV MP4 streams cleanly.
+    """
     settings = get_settings()
     should_run_live = bool(settings.apify_api_token) and (use_live_apify is not False)
+    query_list = [k.strip() for k in (search_keywords or [search_keyword]) if k and k.strip()][:3]
+    if not query_list:
+        query_list = [search_keyword]
+    pages_to_scan = max(1, min(5, max_pages))
 
     if should_run_live:
         actor_slug = settings.apify_amazon_ads_actor_id.replace("/", "~")
@@ -593,16 +604,16 @@ async def run_apify_scrape(
         }
 
         if "molded_mountainpass" in actor_slug:
-            # Start run with saveHtml=true so we capture BOTH structured SB/SBV rows AND real MP4/banner URLs!
-            run_url = f"https://api.apify.com/v2/acts/{actor_slug}/runs?waitForFinish=110"
+            # Start batched run with saveHtml=true so we capture BOTH structured SB/SBV rows AND real MP4/banner URLs across pages!
+            run_url = f"https://api.apify.com/v2/acts/{actor_slug}/runs?waitForFinish=180"
             payload = {
-                "searchQueries": [search_keyword],
+                "searchQueries": query_list,
                 "country": marketplace.upper(),
-                "maxPages": 1,
+                "maxPages": pages_to_scan,
                 "scrapeMode": "ads",
                 "saveHtml": True,
             }
-            async with httpx.AsyncClient(timeout=125.0) as client:
+            async with httpx.AsyncClient(timeout=195.0) as client:
                 run_resp = await client.post(run_url, headers=headers, json=payload)
                 run_resp.raise_for_status()
                 run_data = run_resp.json().get("data", {})
@@ -613,7 +624,7 @@ async def run_apify_scrape(
                 raw_list: list[dict[str, Any]] = []
                 if ds_id:
                     ds_resp = await client.get(
-                        f"https://api.apify.com/v2/datasets/{ds_id}/items?limit=40",
+                        f"https://api.apify.com/v2/datasets/{ds_id}/items?limit=150",
                         headers=headers,
                     )
                     if ds_resp.is_success:
@@ -633,7 +644,7 @@ async def run_apify_scrape(
                     if kv_keys_resp.is_success:
                         keys = [k.get("key", "") for k in kv_keys_resp.json().get("data", {}).get("items", [])]
                         html_keys = [k for k in keys if k.startswith("html-")]
-                        for hk in html_keys[:2]:
+                        for hk in html_keys[:8]:
                             h_resp = await client.get(
                                 f"https://api.apify.com/v2/key-value-stores/{kv_id}/records/{hk}",
                                 headers=headers,
@@ -686,12 +697,12 @@ async def run_apify_scrape(
             return run_id, "live_search", len(selected), inserted, skipped
 
         # Fallback path for other search actors
-        fetch_limit = max(max_items * 3, 25)
+        fetch_limit = max(max_items * 3, 60)
         endpoint = f"https://api.apify.com/v2/acts/{actor_slug}/run-sync-get-dataset-items?limit={fetch_limit}"
         payload = {
-            "searchQueries": [search_keyword],
+            "searchQueries": query_list,
             "country": marketplace.upper(),
-            "maxPages": 1,
+            "maxPages": pages_to_scan,
             "includeSponsored": True,
         }
         async with httpx.AsyncClient(timeout=110.0) as client:
@@ -726,6 +737,7 @@ async def run_live_video_pull(
         db=db,
         search_keyword=search_keyword,
         marketplace=marketplace,
-        max_items=8,
+        max_items=25,
+        max_pages=2,
         use_live_apify=True,
     )

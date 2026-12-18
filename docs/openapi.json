@@ -3211,10 +3211,17 @@
           },
           "max_items": {
             "type": "integer",
-            "maximum": 50.0,
+            "maximum": 60.0,
             "minimum": 1.0,
             "title": "Max Items",
-            "default": 6
+            "default": 25
+          },
+          "max_pages": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Max Pages",
+            "default": 2
           },
           "use_live_apify": {
             "anyOf": [

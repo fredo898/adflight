@@ -381,12 +381,15 @@ async def scan_project_competitors(
     project = db.query(CampaignProject).filter(CampaignProject.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
-    primary_kw = (project.keywords or [project.product_name])[0]
+    project_kws = [k for k in (project.keywords or []) if k.strip()][:3]
+    primary_kw = project_kws[0] if project_kws else project.product_name
     await run_apify_scrape(
         db=db,
         search_keyword=primary_kw,
+        search_keywords=project_kws or [primary_kw],
         marketplace=project.marketplace,
-        max_items=8,
+        max_items=30,
+        max_pages=2,
         use_live_apify=True,
     )
     if project.current_stage < 2:

@@ -136,7 +136,8 @@ export function AdsLibraryPanel({
       const res = await api.runAdSearch({
         search_keyword: scrapeKeyword.trim(),
         marketplace,
-        max_items: 6,
+        max_items: 25,
+        max_pages: 2,
         use_live_apify: true,
       });
       const spentText =
