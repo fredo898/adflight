@@ -1,0 +1,9 @@
+[project]
+name = "adflight-api"
+version = "0.1.0"
+description = "Open-source Amazon Sponsored Ads Creative Platform API with Apify ingestion, AI Studio, Brand/Agency review threads, and DataDoe connector."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

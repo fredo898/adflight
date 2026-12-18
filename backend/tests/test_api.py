@@ -1,0 +1,165 @@
+"""End-to-end API tests for AdFlight FastAPI backend."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import tempfile
+
+# Isolate test database before importing app
+_tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+_tmp.close()
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp.name}"
+os.environ["AI_DEFAULT_PROVIDER"] = "mock"
+os.environ["DATADOE_MODE"] = "mock"
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.main import app  # noqa: E402
+
+
+def test_full_creative_pipeline():
+    with TestClient(app) as client:
+        # 1. Health & Workspace overview seeded
+        health = client.get("/health")
+        assert health.status_code == 200
+        overview = client.get("/api/v1/workspace").json()
+        assert overview["ai_credits"] == 2450
+        assert overview["counts"]["ads"] >= 4
+        assert overview["counts"]["assets"] >= 4
+
+        # 2. Apify scrape + deduplication check
+        scrape = client.post(
+            "/api/v1/ads/scrape",
+            json={"search_keyword": "camp lantern", "marketplace": "US", "max_items": 3},
+        )
+        assert scrape.status_code == 200
+        scrape_data = scrape.json()
+        assert scrape_data["cleaned_inserted_count"] == 3
+        assert scrape_data["duplicates_skipped"] == 0
+
+        # Re-scraping same keyword skips duplicates cleanly
+        scrape_again = client.post(
+            "/api/v1/ads/scrape",
+            json={"search_keyword": "camp lantern", "marketplace": "US", "max_items": 3},
+        )
+        assert scrape_again.json()["duplicates_skipped"] == 3
+
+        # 3. Direct Apify raw webhook ingestion & HTML stripping
+        ingest = client.post(
+            "/api/v1/ads/ingest-apify",
+            json={
+                "search_keyword": "trail jacket",
+                "marketplace": "US",
+                "items": [
+                    {
+                        "asin": "B0TEST9999",
+                        "brand": "<b>RidgeLine</b>",
+                        "headline": "  Ultra-Light   Rain Shell  ",
+                        "description": "<p>Packable gore-tex comfort.</p>",
+                        "adType": "Sponsored Brand",
+                        "stars": 4.9,
+                        "reviewsCount": 210,
+                        "price": {"value": 199, "currency": "$"},
+                    }
+                ],
+            },
+        )
+        assert ingest.status_code == 200
+        ad = ingest.json()["ads"][0]
+        assert ad["brand_name"] == "RidgeLine"
+        assert ad["headline"] == "Ultra-Light Rain Shell"
+        assert ad["price_display"] == "$199"
+
+        # 4. Brand asset upload
+        upload = client.post(
+            "/api/v1/assets/upload",
+            files={"file": ("hero-pack.png", b"\x89PNG\r\n\x1a\nfakebytes", "image/png")},
+            data={"title": "Hero Pack Studio", "asset_type": "Product Photo", "tags": "pack,studio"},
+        )
+        assert upload.status_code == 200
+        asset_id = upload.json()["id"]
+
+        # 5. AI Studio generation
+        gen = client.post(
+            "/api/v1/studio/generate",
+            json={
+                "prompt": "Create a rugged eco-friendly outdoor backpack Sponsored Brand ad.",
+                "brand_name": "Everleaf Outdoor Gear",
+                "ad_type": "Sponsored Brand",
+                "asset_ids": [asset_id],
+                "num_variants": 2,
+            },
+        )
+        assert gen.status_code == 200
+        gen_data = gen.json()
+        assert gen_data["remaining_credits"] == 2425
+        assert len(gen_data["variants"]) == 2
+        creative_id = gen_data["variants"][0]["id"]
+
+        # 6. Brand & Agency creative review thread + approval sync
+        thread = client.post(
+            "/api/v1/discussions",
+            json={
+                "creative_id": creative_id,
+                "title": "Headline & Logo Placement Review",
+                "topic": "Visual Hierarchy",
+                "initial_message": {
+                    "author_name": "Devon (Agency)",
+                    "author_role": "agency",
+                    "body": "Placed product left-aligned for mobile thumb readability.",
+                    "pin_x": 35.5,
+                    "pin_y": 52.0,
+                    "pin_label": "Product crop",
+                    "decision_tag": "note",
+                },
+            },
+        )
+        assert thread.status_code == 200
+        thread_id = thread.json()["id"]
+
+        approve_msg = client.post(
+            f"/api/v1/discussions/{thread_id}/messages",
+            json={
+                "author_name": "Maya (Brand)",
+                "author_role": "brand",
+                "body": "Looks sharp — approved for DataDoe upload!",
+                "decision_tag": "approved",
+            },
+        )
+        assert approve_msg.status_code == 200
+
+        # 7. Publish approved creative via DataDoe connector
+        publish = client.post(
+            "/api/v1/datadoe/publish",
+            json={
+                "creative_id": creative_id,
+                "campaign_id": "dd_cmp_test_01",
+                "require_approval": True,
+            },
+        )
+        assert publish.status_code == 200
+        assert publish.json()["status"] == "accepted_for_moderation"
+
+        # 8. Split test telemetry sync & AI Strategist Q&A
+        tests = client.get("/api/v1/split-tests").json()
+        assert len(tests) >= 1
+        split_id = tests[0]["id"]
+
+        synced = client.post(f"/api/v1/split-tests/{split_id}/sync-datadoe")
+        assert synced.status_code == 200
+
+        strat = client.post(
+            "/api/v1/split-tests/strategist",
+            json={
+                "split_test_id": split_id,
+                "question": "Why is Variant B winning on ROAS?",
+            },
+        )
+        assert strat.status_code == 200
+        assert len(strat.json()["creative_drivers"]) >= 2
+
+    from app.database import engine
+
+    engine.dispose()
+    Path(_tmp.name).unlink(missing_ok=True)
