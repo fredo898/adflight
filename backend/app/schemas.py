@@ -124,6 +124,38 @@ class ImprovementOpportunity(BaseModel):
     action: str
 
 
+class VideoBeat(BaseModel):
+    timestamp: str
+    phase: str
+    visual_action: str
+    caption_or_audio: str
+    product_frame_pct: int
+
+
+class SpVideoFeatureSlot(BaseModel):
+    slot_number: int
+    feature_focus: str
+    canonical_filename: str
+    duration_seconds: int
+    audio_mode: str
+    product_frame_pct: int
+    hook_0_3s: str
+    compliance_checks: list[str]
+
+
+class VideoBreakdown(BaseModel):
+    is_video_ad: bool
+    video_format: str
+    duration_seconds: int
+    aspect_ratio: str
+    audio_behavior: str
+    product_frame_coverage_pct: int
+    hook_score: int
+    compliance_flags: list[str]
+    timeline_beats: list[VideoBeat]
+    sp_multi_video_slots: list[SpVideoFeatureSlot]
+
+
 class AdAnalysisOut(BaseModel):
     ad_id: str
     brand_name: str
@@ -146,6 +178,7 @@ class AdAnalysisOut(BaseModel):
     spend_criteria: list[SpendCriterion]
     why_it_works: list[str]
     improvement_opportunities: list[ImprovementOpportunity]
+    video_breakdown: VideoBreakdown
     sb_upgrade_brief: str
     sp_video_brief: str
 

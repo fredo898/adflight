@@ -7,8 +7,10 @@ import {
   BookOpen,
   Building2,
   CheckCircle2,
+  Film,
   Filter,
   Loader2,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -29,7 +31,15 @@ interface AdsLibraryPanelProps {
   onExpand?: () => void;
 }
 
-const AD_TYPES = ["All", "Sponsored Brand", "Sponsored Display", "Sponsored Products"];
+const AD_TYPES = [
+  "All",
+  "Running Videos",
+  "Sponsored Brand",
+  "Sponsored Brands Video",
+  "Sponsored Products Video",
+  "Sponsored Display",
+  "Sponsored Products",
+];
 
 export function AdsLibraryPanel({
   ads,
@@ -49,6 +59,11 @@ export function AdsLibraryPanel({
   const [scraping, setScraping] = useState(false);
   const [scrapeMessage, setScrapeMessage] = useState<string | null>(null);
   const [showScrapeForm, setShowScrapeForm] = useState(false);
+
+  const videoCount = useMemo(
+    () => ads.filter((a) => a.ad_type.toLowerCase().includes("video")).length,
+    [ads]
+  );
 
   const uniqueBrands = useMemo(() => {
     const counts = new Map<string, number>();
@@ -73,7 +88,10 @@ export function AdsLibraryPanel({
   }
 
   const filteredAds = ads.filter((ad) => {
-    const matchesType = activeType === "All" || ad.ad_type === activeType;
+    const isVideo = ad.ad_type.toLowerCase().includes("video");
+    const matchesType =
+      activeType === "All" ||
+      (activeType === "Running Videos" ? isVideo : ad.ad_type === activeType);
     const matchesBrand =
       selectedBrands.length === 0 || selectedBrands.includes(ad.brand_name);
     const matchesKeyword =
@@ -86,7 +104,23 @@ export function AdsLibraryPanel({
     return matchesType && matchesBrand && matchesKeyword && matchesSearch;
   });
 
-  const visibleAds = compact ? filteredAds.slice(0, 3) : filteredAds;
+  // In compact Command Center mode on "All", showcase a balanced mix including running videos + sponsored brands
+  const visibleAds = useMemo(() => {
+    if (!compact) return filteredAds;
+    if (activeType !== "All" || selectedBrands.length > 0 || activeKeyword !== "All") {
+      return filteredAds.slice(0, 3);
+    }
+    const videos = filteredAds.filter((a) => a.ad_type.toLowerCase().includes("video"));
+    const nonVideos = filteredAds.filter((a) => !a.ad_type.toLowerCase().includes("video"));
+    const mixed: ScrapedAd[] = [];
+    if (videos[0]) mixed.push(videos[0]);
+    if (videos[1]) mixed.push(videos[1]);
+    for (const ad of nonVideos) {
+      if (mixed.length >= 3) break;
+      mixed.push(ad);
+    }
+    return mixed.length > 0 ? mixed : filteredAds.slice(0, 3);
+  }, [compact, filteredAds, activeType, selectedBrands, activeKeyword]);
 
   async function handlePullAds(e: React.FormEvent) {
     e.preventDefault();
@@ -118,10 +152,10 @@ export function AdsLibraryPanel({
         <div className="flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-[#A8D5BA]" />
           <h2 className="font-[family-name:var(--font-barlow-condensed)] text-lg tracking-wide font-bold uppercase">
-            1) Ads Library
+            1) Ads &amp; Video Library
           </h2>
-          <span className="text-[11px] bg-white/10 text-[#C8DDD0] px-2 py-0.5 rounded-full">
-            Click any ad for Spend &amp; CTR Teardown
+          <span className="inline-flex items-center gap-1 text-[11px] bg-[#137A4B] text-white px-2 py-0.5 rounded-full font-semibold">
+            <Film className="w-3 h-3" /> {videoCount} Running Videos
           </span>
         </div>
         <button
@@ -175,22 +209,27 @@ export function AdsLibraryPanel({
         </form>
       )}
 
-      {/* Filter Row 1: Ad Types + Search */}
+      {/* Filter Row 1: Ad Types (including Running Videos, SBV, SP Video) + Search */}
       <div className="px-4 pt-3 pb-1.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {AD_TYPES.map((type) => {
             const active = activeType === type;
+            const isVideoPill = type.toLowerCase().includes("video");
             return (
               <button
                 key={type}
                 onClick={() => setActiveType(type)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer border ${
                   active
                     ? "bg-[#0A5C36] text-white border-[#0A5C36]"
+                    : isVideoPill
+                    ? "bg-[#EDF5F0] text-[#063B23] border-[#B8D4C2] hover:border-[#0A5C36]"
                     : "bg-white text-[#1C2421] border-[#D3DBD4] hover:border-[#0A5C36]"
                 }`}
               >
+                {isVideoPill && <Play className="w-2.5 h-2.5 fill-current" />}
                 {type}
+                {type === "Running Videos" ? ` (${videoCount})` : ""}
               </button>
             );
           })}
@@ -211,7 +250,6 @@ export function AdsLibraryPanel({
 
       {/* Filter Row 2: Multi-Brand Selector + Keyword Selector */}
       <div className="px-4 py-2 space-y-2 border-b border-[#EAEEE9] bg-[#F8F6F0]/60">
-        {/* Brands Selector */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-[#4D5F56] mr-1">
             <Building2 className="w-3 h-3 text-[#0A5C36]" /> Brands:
@@ -244,7 +282,6 @@ export function AdsLibraryPanel({
           })}
         </div>
 
-        {/* Keyword Selector (expanded view or when multiple keywords exist) */}
         {uniqueKeywords.length > 1 && (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-[#4D5F56] mr-1">
@@ -280,7 +317,7 @@ export function AdsLibraryPanel({
         )}
       </div>
 
-      {/* Ad Cards Grid */}
+      {/* Ad & Video Cards Grid */}
       <div
         className={`p-4 pt-3 grid gap-3 ${
           compact ? "grid-cols-1 md:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"
@@ -288,6 +325,8 @@ export function AdsLibraryPanel({
       >
         {visibleAds.map((ad) => {
           const isRef = selectedReferenceIds.includes(ad.id);
+          const isVideo = ad.ad_type.toLowerCase().includes("video");
+          const isSpVideo = ad.ad_type === "Sponsored Products Video";
           return (
             <div
               key={ad.id}
@@ -295,12 +334,19 @@ export function AdsLibraryPanel({
               className={`group rounded-xl border bg-white p-3 flex flex-col justify-between transition-all cursor-pointer ${
                 isRef
                   ? "border-[#0A5C36] ring-2 ring-[#0A5C36]/20"
+                  : isVideo
+                  ? "border-[#0A5C36]/50 hover:border-[#0A5C36] hover:shadow-md"
                   : "border-[#DCE3DC] hover:border-[#0A5C36] hover:shadow-md"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#0A5C36] text-white">
+                  <span
+                    className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full ${
+                      isVideo ? "bg-[#1C2421] text-[#A8D5BA]" : "bg-[#0A5C36] text-white"
+                    }`}
+                  >
+                    {isVideo && <Play className="w-2.5 h-2.5 fill-current" />}
                     {ad.ad_type}
                   </span>
                   <span className="text-[10px] font-semibold text-[#4E6157] flex items-center gap-0.5">
@@ -317,12 +363,24 @@ export function AdsLibraryPanel({
                       {ad.subheadline}
                     </p>
                   </div>
-                  <div className="col-span-5">
+                  <div className="col-span-5 relative">
                     <img
                       src={resolveMediaUrl(ad.image_url)}
                       alt={ad.headline}
                       className="w-full aspect-square object-cover rounded-lg border border-[#E5EAE5]"
                     />
+                    {isVideo && (
+                      <>
+                        <div className="absolute inset-0 rounded-lg bg-black/25 flex items-center justify-center">
+                          <div className="w-9 h-9 rounded-full bg-[#063B23]/90 border-2 border-white text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                            <Play className="w-4 h-4 fill-white ml-0.5" />
+                          </div>
+                        </div>
+                        <span className="absolute bottom-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/80 text-white">
+                          {isSpVideo ? "00:10 SILENT" : "00:15 SBV"}
+                        </span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
@@ -354,9 +412,21 @@ export function AdsLibraryPanel({
                       e.stopPropagation();
                       onInspectAd(ad);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-1 text-[11px] font-bold px-2 py-1.5 rounded-lg bg-[#063B23] hover:bg-[#0A5C36] text-white transition-colors cursor-pointer"
+                    className={`flex-1 inline-flex items-center justify-center gap-1 text-[11px] font-bold px-2 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                      isVideo
+                        ? "bg-[#137A4B] hover:bg-[#063B23] text-white"
+                        : "bg-[#063B23] hover:bg-[#0A5C36] text-white"
+                    }`}
                   >
-                    <BarChart2 className="w-3 h-3" /> Analyze Ad
+                    {isVideo ? (
+                      <>
+                        <Film className="w-3 h-3" /> Breakdown &amp; Reverse-Engineer
+                      </>
+                    ) : (
+                      <>
+                        <BarChart2 className="w-3 h-3" /> Analyze Ad &amp; Video Plan
+                      </>
+                    )}
                   </button>
                   <button
                     onClick={(e) => {
@@ -392,7 +462,7 @@ export function AdsLibraryPanel({
             onClick={onExpand}
             className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-1.5 rounded-full bg-[#063B23] hover:bg-[#0A5C36] text-[#F8F6F0] transition-colors cursor-pointer"
           >
-            Explore All Brands &amp; Ads ({ads.length}) <ArrowRight className="w-3.5 h-3.5" />
+            Explore All Brands, Ads &amp; Running Videos ({ads.length}) <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
       )}

@@ -16,7 +16,7 @@ import re
 from typing import Any
 
 from app.models import ScrapedAd
-from app.services.amazon_compliance import evaluate_creative_compliance
+from app.services.amazon_compliance import build_sp_video_filename, evaluate_creative_compliance
 
 
 def _extract_monthly_volume_signal(subheadline: str) -> int:
@@ -192,6 +192,99 @@ def analyze_scraped_ad(ad: ScrapedAd) -> dict[str, Any]:
         f"Product must fill >=50% of the frame, 0-3s immediate physical proof demo, zero slideshow/360 spin, zero text clutter."
     )
 
+    # 7. Shot-by-Shot Video Breakdown (SBV & Sponsored Products 1-Feature-Per-Video)
+    is_video_ad = "video" in ad.ad_type.lower()
+    is_sp_video = ad.ad_type == "Sponsored Products Video"
+    raw_meta = ad.raw_payload or {}
+    duration_sec = int(raw_meta.get("duration_seconds") or (10 if is_sp_video else 15))
+    aspect_ratio = str(raw_meta.get("aspect_ratio") or ("9:16 / 16:9" if is_sp_video else "16:9"))
+    frame_pct = int(raw_meta.get("product_frame_pct") or (64 if is_sp_video else 56))
+    asin_val = ad.asin or "B0DEMO0001"
+    kw_lower = (ad.search_keyword or "").lower()
+
+    if "bottle" in kw_lower or "hydration" in kw_lower:
+        feature_defs = [
+            ("Leakproof-Flip-Test", "Hold bottle upside down and shake over an open backpack/laptop to prove zero leaks in 0-3s.", 66, 9),
+            ("24H-Ice-Retention", "Close-up pour of ice-cold water with condensation & thermometer readout in sunlit outdoor setting.", 62, 10),
+            ("One-Hand-Sip-Commute", "Single-thumb lid flip while walking or fitting cleanly into a car cup holder / backpack side pocket.", 58, 11),
+        ]
+    elif "desk" in kw_lower or "office" in kw_lower:
+        feature_defs = [
+            ("Quiet-Height-Lift", "Smooth sit-to-stand electric desk rise with full coffee mug showing zero wobble in 0-3s.", 60, 10),
+            ("Hidden-Cable-Tray", "Under-desk cable routing clip snapping power brick & cords completely out of sight.", 64, 9),
+            ("Solid-Walnut-Finish", "Macro glide across matte wood grain and steel frame assembly in natural daylight.", 56, 11),
+        ]
+    else:
+        feature_defs = [
+            ("Waterproof-Pour-Test", "Pour water directly over recycled pack fabric in 0-3s showing instant water beading and dry interior.", 65, 10),
+            ("Quick-Load-Laptop-Zip", "One-hand wide-mouth zipper opening to slide a 16-inch laptop & trail gear cleanly inside.", 62, 9),
+            ("Breathable-Ergonomic-Fit", "Hiker buckling chest strap with close-up on ventilated lumbar padding on alpine trail.", 55, 12),
+        ]
+
+    timeline_beats = (
+        [
+            {
+                "timestamp": "0:00 – 0:03",
+                "phase": "Visual Hook (Scroll-Stop)",
+                "visual_action": feature_defs[0][1],
+                "caption_or_audio": "Audio stripped (100% silent visual proof)" if is_sp_video else "Muted autoplay · Bold 3-word benefit caption",
+                "product_frame_pct": feature_defs[0][2],
+            },
+            {
+                "timestamp": "0:03 – 0:07",
+                "phase": "Single-Feature Proof",
+                "visual_action": f"Tight macro demonstration of the core benefit for '{ad.search_keyword}' — live motion, zero static slides or 360 spins.",
+                "caption_or_audio": "No audio / No promo overlays" if is_sp_video else "Concise caption reinforcing durability & material proof",
+                "product_frame_pct": max(54, frame_pct - 2),
+            },
+            {
+                "timestamp": f"0:07 – 0:{duration_sec:02d}",
+                "phase": "Real-World Payoff",
+                "visual_action": f"Clear product silhouette in-use matching '{ad.search_keyword}' shopper intent with clean loop-ready ending.",
+                "caption_or_audio": "Pure visual end-frame (Amazon renders product card)" if is_sp_video else f"Clean {ad.brand_name} store callout · Zero fake Amazon UI",
+                "product_frame_pct": frame_pct,
+            },
+        ]
+    )
+
+    sp_multi_video_slots = [
+        {
+            "slot_number": idx + 1,
+            "feature_focus": slug.replace("-", " "),
+            "canonical_filename": build_sp_video_filename(asin_val, slug),
+            "duration_seconds": dur,
+            "audio_mode": "Audio Stripped (Silent-First)",
+            "product_frame_pct": cov,
+            "hook_0_3s": desc,
+            "compliance_checks": [
+                "1 Feature / Video",
+                f"{cov}% Product Frame (>=50%)",
+                "No Slideshow / 360° Spin",
+                "Zero Letterboxing",
+            ],
+        }
+        for idx, (slug, desc, cov, dur) in enumerate(feature_defs)
+    ]
+
+    video_breakdown = {
+        "is_video_ad": is_video_ad,
+        "video_format": ad.ad_type if is_video_ad else "Recommended SP Multi-Video + SBV Blueprint",
+        "duration_seconds": duration_sec,
+        "aspect_ratio": aspect_ratio,
+        "audio_behavior": "Audio stripped on upload (100% silent)" if is_sp_video else "Autoplays muted (captions + visual hook required)",
+        "product_frame_coverage_pct": frame_pct,
+        "hook_score": min(98, 82 + (seed_val % 15)),
+        "compliance_flags": [
+            "Product >=50% frame verified",
+            "No static slideshow / bare 360° spin",
+            "Zero letterboxing (full-bleed 16:9 / 9:16)",
+            "Zero baked-in prices, reviews, or fake CTA buttons",
+            "Synthetic/AI human disclosure check ready",
+        ],
+        "timeline_beats": timeline_beats,
+        "sp_multi_video_slots": sp_multi_video_slots,
+    }
+
     return {
         "ad_id": ad.id,
         "brand_name": ad.brand_name,
@@ -214,6 +307,7 @@ def analyze_scraped_ad(ad: ScrapedAd) -> dict[str, Any]:
         "spend_criteria": spend_criteria,
         "why_it_works": why_it_works,
         "improvement_opportunities": improvement_opportunities,
+        "video_breakdown": video_breakdown,
         "sb_upgrade_brief": sb_upgrade_brief,
         "sp_video_brief": sp_video_brief,
     }

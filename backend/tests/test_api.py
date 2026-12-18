@@ -82,6 +82,8 @@ def test_full_creative_pipeline():
         assert a_data["estimated_monthly_spend_high"] >= a_data["estimated_monthly_spend_low"]
         assert len(a_data["spend_criteria"]) == 4
         assert len(a_data["improvement_opportunities"]) == 3
+        assert len(a_data["video_breakdown"]["timeline_beats"]) == 3
+        assert len(a_data["video_breakdown"]["sp_multi_video_slots"]) == 3
 
         # 4. Brand asset upload
         upload = client.post(

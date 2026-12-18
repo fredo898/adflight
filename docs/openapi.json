@@ -1450,6 +1450,9 @@
             "type": "array",
             "title": "Improvement Opportunities"
           },
+          "video_breakdown": {
+            "$ref": "#/components/schemas/VideoBreakdown"
+          },
           "sb_upgrade_brief": {
             "type": "string",
             "title": "Sb Upgrade Brief"
@@ -1482,6 +1485,7 @@
           "spend_criteria",
           "why_it_works",
           "improvement_opportunities",
+          "video_breakdown",
           "sb_upgrade_brief",
           "sp_video_brief"
         ],
@@ -3181,6 +3185,57 @@
         ],
         "title": "ScrapedAdOut"
       },
+      "SpVideoFeatureSlot": {
+        "properties": {
+          "slot_number": {
+            "type": "integer",
+            "title": "Slot Number"
+          },
+          "feature_focus": {
+            "type": "string",
+            "title": "Feature Focus"
+          },
+          "canonical_filename": {
+            "type": "string",
+            "title": "Canonical Filename"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "title": "Duration Seconds"
+          },
+          "audio_mode": {
+            "type": "string",
+            "title": "Audio Mode"
+          },
+          "product_frame_pct": {
+            "type": "integer",
+            "title": "Product Frame Pct"
+          },
+          "hook_0_3s": {
+            "type": "string",
+            "title": "Hook 0 3S"
+          },
+          "compliance_checks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Compliance Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot_number",
+          "feature_focus",
+          "canonical_filename",
+          "duration_seconds",
+          "audio_mode",
+          "product_frame_pct",
+          "hook_0_3s",
+          "compliance_checks"
+        ],
+        "title": "SpVideoFeatureSlot"
+      },
       "SpendCriterion": {
         "properties": {
           "label": {
@@ -3643,6 +3698,106 @@
           "roas"
         ],
         "title": "VariantMetrics"
+      },
+      "VideoBeat": {
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "visual_action": {
+            "type": "string",
+            "title": "Visual Action"
+          },
+          "caption_or_audio": {
+            "type": "string",
+            "title": "Caption Or Audio"
+          },
+          "product_frame_pct": {
+            "type": "integer",
+            "title": "Product Frame Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timestamp",
+          "phase",
+          "visual_action",
+          "caption_or_audio",
+          "product_frame_pct"
+        ],
+        "title": "VideoBeat"
+      },
+      "VideoBreakdown": {
+        "properties": {
+          "is_video_ad": {
+            "type": "boolean",
+            "title": "Is Video Ad"
+          },
+          "video_format": {
+            "type": "string",
+            "title": "Video Format"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "title": "Duration Seconds"
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "title": "Aspect Ratio"
+          },
+          "audio_behavior": {
+            "type": "string",
+            "title": "Audio Behavior"
+          },
+          "product_frame_coverage_pct": {
+            "type": "integer",
+            "title": "Product Frame Coverage Pct"
+          },
+          "hook_score": {
+            "type": "integer",
+            "title": "Hook Score"
+          },
+          "compliance_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Compliance Flags"
+          },
+          "timeline_beats": {
+            "items": {
+              "$ref": "#/components/schemas/VideoBeat"
+            },
+            "type": "array",
+            "title": "Timeline Beats"
+          },
+          "sp_multi_video_slots": {
+            "items": {
+              "$ref": "#/components/schemas/SpVideoFeatureSlot"
+            },
+            "type": "array",
+            "title": "Sp Multi Video Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_video_ad",
+          "video_format",
+          "duration_seconds",
+          "aspect_ratio",
+          "audio_behavior",
+          "product_frame_coverage_pct",
+          "hook_score",
+          "compliance_flags",
+          "timeline_beats",
+          "sp_multi_video_slots"
+        ],
+        "title": "VideoBreakdown"
       },
       "WorkspaceOverview": {
         "properties": {

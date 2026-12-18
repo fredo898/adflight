@@ -60,6 +60,38 @@ export interface ImprovementOpportunity {
   action: string;
 }
 
+export interface VideoBeat {
+  timestamp: string;
+  phase: string;
+  visual_action: string;
+  caption_or_audio: string;
+  product_frame_pct: number;
+}
+
+export interface SpVideoFeatureSlot {
+  slot_number: number;
+  feature_focus: string;
+  canonical_filename: string;
+  duration_seconds: number;
+  audio_mode: string;
+  product_frame_pct: number;
+  hook_0_3s: string;
+  compliance_checks: string[];
+}
+
+export interface VideoBreakdown {
+  is_video_ad: boolean;
+  video_format: string;
+  duration_seconds: number;
+  aspect_ratio: string;
+  audio_behavior: string;
+  product_frame_coverage_pct: number;
+  hook_score: number;
+  compliance_flags: string[];
+  timeline_beats: VideoBeat[];
+  sp_multi_video_slots: SpVideoFeatureSlot[];
+}
+
 export interface AdAnalysis {
   ad_id: string;
   brand_name: string;
@@ -77,14 +109,17 @@ export interface AdAnalysis {
   estimated_impression_share_pct: number;
   estimated_monthly_clicks: number;
   creative_score: number;
-  headline_char_count: number;
+  headline_char_count: int_or_num;
   amazon_compliance_passed: boolean;
   spend_criteria: SpendCriterion[];
   why_it_works: string[];
   improvement_opportunities: ImprovementOpportunity[];
+  video_breakdown: VideoBreakdown;
   sb_upgrade_brief: string;
   sp_video_brief: string;
 }
+
+type int_or_num = number;
 
 export interface BrandAsset {
   id: string;

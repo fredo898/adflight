@@ -120,7 +120,7 @@ export default function HomePage() {
   function handleGenerateUpgradeFromAd(
     ad: ScrapedAd,
     brief: string,
-    targetFormat: "Sponsored Brand" | "Sponsored Products Video"
+    targetFormat: "Sponsored Brand" | "Sponsored Brands Video" | "Sponsored Products Video"
   ) {
     setSelectedReferenceIds((prev) => (prev.includes(ad.id) ? prev : [ad.id, ...prev]));
     setPrefillPrompt(brief);

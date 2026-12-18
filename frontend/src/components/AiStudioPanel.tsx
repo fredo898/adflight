@@ -159,8 +159,30 @@ export function AiStudioPanel({
         {/* Left: Prompt & Reference Controls */}
         <div className="xl:col-span-5 flex flex-col justify-between gap-3">
           <div>
+            <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+              {[
+                "Sponsored Brand",
+                "Sponsored Brands Video",
+                "Sponsored Products Video",
+                "Sponsored Display",
+              ].map((fmt) => (
+                <button
+                  key={fmt}
+                  type="button"
+                  onClick={() => setAdType(fmt)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                    adType === fmt
+                      ? "bg-[#0A5C36] text-white border-[#0A5C36]"
+                      : "bg-white text-[#1C2421] border-[#D3DBD4] hover:border-[#0A5C36]"
+                  }`}
+                >
+                  {fmt === "Sponsored Products Video" ? "SP Video (1-Feature)" : fmt}
+                </button>
+              ))}
+            </div>
+
             <label className="block text-xs font-bold text-[#1C2421] mb-1.5">
-              Describe your creative prompt
+              Describe your creative prompt ({adType})
             </label>
             <textarea
               rows={compact ? 4 : 5}
