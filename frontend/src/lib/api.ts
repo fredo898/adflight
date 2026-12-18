@@ -11,6 +11,7 @@ import type {
   BrandPlaybook,
   CampaignProjectDetail,
   CampaignProjectSummary,
+  CorpusFlywheel,
   CreativeThread,
   CreativeVariant,
   KeywordMismatchOpportunity,
@@ -64,6 +65,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   getWorkspace: () => request<WorkspaceOverview>("/api/v1/workspace"),
+  getCorpusFlywheel: () => request<CorpusFlywheel>("/api/v1/ads/corpus-flywheel"),
 
   // Projects (6-Stage Workflow)
   listProjects: () => request<CampaignProjectSummary[]>("/api/v1/projects"),

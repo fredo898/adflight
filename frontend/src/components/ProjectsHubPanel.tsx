@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clapperboard,
   Copy,
+  Database,
   FileCode2,
   Film,
   FolderKanban,
@@ -31,6 +32,7 @@ import type {
   BrandAsset,
   CampaignProjectDetail,
   CampaignProjectSummary,
+  CorpusFlywheel,
   ScrapedAd,
 } from "@/lib/types";
 
@@ -98,6 +100,17 @@ export function ProjectsHubPanel({
 
   // Stage 6 launch
   const [launching, setLaunching] = useState(false);
+
+  // SQL Creative Vault & $100 vs $1,000 Corpus Flywheel
+  const [flywheel, setFlywheel] = useState<CorpusFlywheel | null>(null);
+  const [showScaleModel, setShowScaleModel] = useState(false);
+
+  useEffect(() => {
+    api
+      .getCorpusFlywheel()
+      .then(setFlywheel)
+      .catch(() => setFlywheel(null));
+  }, [projects.length]);
 
   const loadDetail = useCallback(async (pid: string, syncStage = true) => {
     setLoadingDetail(true);
@@ -321,6 +334,104 @@ export function ProjectsHubPanel({
             New Brand Project
           </button>
         </div>
+
+        {/* Compounding SQL Creative Vault & $100 vs $1,000 Intelligence Model */}
+        {flywheel && (
+          <div className="bg-white rounded-2xl border border-[#CFE0D4] p-4 space-y-3 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#063B23] text-[#A8D5BA]">
+                  <Database className="w-3.5 h-3.5" />
+                  {flywheel.storage_engine}
+                </span>
+                <span className="text-xs font-bold text-[#1C2421]">
+                  {flywheel.total_creatives_stored.toLocaleString()} Creatives Stored Forever
+                </span>
+                <span className="text-xs text-[#0A5C36] font-semibold">
+                  · {flywheel.playable_video_mp4s} Playable SBV MP4s
+                </span>
+                <span className="text-xs text-[#54645C]">
+                  · {flywheel.total_ad_sightings.toLocaleString()} Longitudinal Sightings across {flywheel.unique_brands_indexed} Brands
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowScaleModel((v) => !v)}
+                className="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#EDF5F0] hover:bg-[#0A5C36] hover:text-white text-[#063B23] transition-colors cursor-pointer"
+              >
+                {showScaleModel ? "Hide $100 vs $1,000 Corpus & Training Model" : "View $100 vs $1,000 Corpus & Good/Bad Ad Model"}
+              </button>
+            </div>
+
+            {showScaleModel && (
+              <div className="pt-3 border-t border-[#E6ECE6] space-y-4">
+                <div className="rounded-xl bg-[#EDF5F0] border border-[#C6DDCE] p-3.5 text-xs text-[#1C2421] leading-relaxed">
+                  <strong className="text-[#063B23]">Why $1,000 Marginally Beats $100 (Supervised Winner Labeling): </strong>
+                  {flywheel.why_1000_beats_100_summary}
+                </div>
+
+                {/* Scale Projections Table ($100 vs $1,000) */}
+                <div className="overflow-x-auto rounded-xl border border-[#DCE3DC]">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-[#F4F7F5] border-b border-[#DCE3DC] text-[#063B23]">
+                        <th className="py-2 px-3">Scrape Budget</th>
+                        <th className="py-2 px-3">Total Ads</th>
+                        <th className="py-2 px-3">Playable SB Videos</th>
+                        <th className="py-2 px-3">SB Banners</th>
+                        <th className="py-2 px-3">SP Product Cards</th>
+                        <th className="py-2 px-3">Keywords (2 Pages)</th>
+                        <th className="py-2 px-3">Intelligence Unlock</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {flywheel.scale_projections.map((tier, idx) => (
+                        <tr key={idx} className="border-b border-[#EDF2EE]">
+                          <td className="py-2.5 px-3 font-bold text-[#063B23]">
+                            ${tier.budget_usd.toLocaleString()}
+                            <div className="text-[10px] font-normal text-[#54645C]">{tier.actor_mode}</div>
+                          </td>
+                          <td className="py-2.5 px-3 font-bold">{tier.total_sponsored_ads.toLocaleString()}</td>
+                          <td className="py-2.5 px-3 font-bold text-[#0A5C36]">
+                            ~{tier.estimated_sb_videos_mp4.toLocaleString()}
+                            <div className="text-[10px] font-normal text-[#54645C]">
+                              (~{tier.estimated_unique_sb_videos.toLocaleString()} unique MP4s)
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3">~{tier.estimated_sb_banners.toLocaleString()}</td>
+                          <td className="py-2.5 px-3">~{tier.estimated_sp_product_ads.toLocaleString()}</td>
+                          <td className="py-2.5 px-3 font-mono">{tier.keywords_covered_2pages.toLocaleString()}</td>
+                          <td className="py-2.5 px-3 text-[11px] text-[#2D3D35] max-w-xs">{tier.intelligence_unlock}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 4-Signal Good vs Bad Ad Labeling Framework */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {flywheel.good_vs_bad_signals.map((sig, idx) => (
+                    <div key={idx} className="rounded-xl bg-[#FAFBF9] border border-[#DCE3DC] p-3 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#063B23]">{sig.signal_name}</span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0A5C36] text-white">
+                          {sig.weight_pct}% Weight
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#4C5E55]">{sig.how_measured}</p>
+                      <p className="text-[11px] text-[#0A5C36]">
+                        <strong>Good (Winner):</strong> {sig.good_winner_threshold}
+                      </p>
+                      <p className="text-[11px] text-rose-800">
+                        <strong>Bad (Loser):</strong> {sig.bad_loser_threshold}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* New Project Creator */}
         {showNewForm && (

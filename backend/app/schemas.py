@@ -933,3 +933,56 @@ class ProjectLaunchResponse(BaseModel):
     push_job_ids: list[str]
     status: str
     message: str
+
+
+class LearnedPatternStat(BaseModel):
+    pattern_name: str
+    creatives_count: int
+    total_sightings: int
+    video_count: int
+    avg_quality_score: float
+    learning_takeaway: str
+
+
+class ScaleProjectionTier(BaseModel):
+    budget_usd: int
+    cost_per_1k_usd: float
+    actor_mode: str
+    total_sponsored_ads: int
+    estimated_sb_videos_mp4: int
+    estimated_unique_sb_videos: int
+    estimated_sb_banners: int
+    estimated_sp_product_ads: int
+    keywords_covered_2pages: int
+    intelligence_unlock: str
+
+
+class SerpPlacementShare(BaseModel):
+    placement_type: str
+    share_pct: str
+    per_page_yield: str
+    fields_captured: str
+
+
+class GoodVsBadSignal(BaseModel):
+    signal_name: str
+    weight_pct: int
+    how_measured: str
+    good_winner_threshold: str
+    bad_loser_threshold: str
+    unlocked_at_budget: str
+
+
+class CorpusFlywheelOut(BaseModel):
+    storage_engine: str
+    is_persistent_postgres: bool
+    total_creatives_stored: int
+    total_ad_sightings: int
+    playable_video_mp4s: int
+    unique_brands_indexed: int
+    unique_keywords_indexed: int
+    why_1000_beats_100_summary: str
+    good_vs_bad_signals: list[GoodVsBadSignal]
+    learned_patterns: list[LearnedPatternStat]
+    serp_placements_captured: list[SerpPlacementShare]
+    scale_projections: list[ScaleProjectionTier]

@@ -458,6 +458,14 @@ def test_full_creative_pipeline():
         assert launched.json()["launched_count"] == 1
         assert launched.json()["status"] == "launched"
 
+        # 14. Compounding SQL Creative Vault & Good-vs-Bad Ad Labeling Model
+        flywheel = client.get("/api/v1/ads/corpus-flywheel")
+        assert flywheel.status_code == 200
+        fw_data = flywheel.json()
+        assert fw_data["total_creatives_stored"] >= 15
+        assert len(fw_data["scale_projections"]) == 3
+        assert len(fw_data["good_vs_bad_signals"]) == 4
+
     from app.database import engine
 
     engine.dispose()

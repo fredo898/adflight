@@ -614,3 +614,56 @@ export interface ProjectLaunchResponse {
   status: string;
   message: string;
 }
+
+export interface LearnedPatternStat {
+  pattern_name: string;
+  creatives_count: number;
+  total_sightings: number;
+  video_count: number;
+  avg_quality_score: number;
+  learning_takeaway: string;
+}
+
+export interface SerpPlacementShare {
+  placement_type: string;
+  share_pct: string;
+  per_page_yield: string;
+  fields_captured: string;
+}
+
+export interface ScaleProjectionTier {
+  budget_usd: number;
+  cost_per_1k_usd: number;
+  actor_mode: string;
+  total_sponsored_ads: number;
+  estimated_sb_videos_mp4: number;
+  estimated_unique_sb_videos: number;
+  estimated_sb_banners: number;
+  estimated_sp_product_ads: number;
+  keywords_covered_2pages: number;
+  intelligence_unlock: string;
+}
+
+export interface GoodVsBadSignal {
+  signal_name: string;
+  weight_pct: number;
+  how_measured: string;
+  good_winner_threshold: string;
+  bad_loser_threshold: string;
+  unlocked_at_budget: string;
+}
+
+export interface CorpusFlywheel {
+  storage_engine: string;
+  is_persistent_postgres: boolean;
+  total_creatives_stored: number;
+  total_ad_sightings: number;
+  playable_video_mp4s: number;
+  unique_brands_indexed: number;
+  unique_keywords_indexed: number;
+  why_1000_beats_100_summary: string;
+  good_vs_bad_signals: GoodVsBadSignal[];
+  learned_patterns: LearnedPatternStat[];
+  serp_placements_captured: SerpPlacementShare[];
+  scale_projections: ScaleProjectionTier[];
+}

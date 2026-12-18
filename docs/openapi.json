@@ -357,6 +357,27 @@
         }
       }
     },
+    "/api/v1/ads/corpus-flywheel": {
+      "get": {
+        "tags": [
+          "Ads Discovery Library"
+        ],
+        "summary": "Get permanent SQL creative vault stats, learned winning patterns & $100 vs $1,000 corpus scale projections",
+        "operationId": "get_corpus_flywheel_api_v1_ads_corpus_flywheel_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorpusFlywheelOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ads": {
       "get": {
         "tags": [
@@ -4178,6 +4199,86 @@
         ],
         "title": "ComplianceCheckResult"
       },
+      "CorpusFlywheelOut": {
+        "properties": {
+          "storage_engine": {
+            "type": "string",
+            "title": "Storage Engine"
+          },
+          "is_persistent_postgres": {
+            "type": "boolean",
+            "title": "Is Persistent Postgres"
+          },
+          "total_creatives_stored": {
+            "type": "integer",
+            "title": "Total Creatives Stored"
+          },
+          "total_ad_sightings": {
+            "type": "integer",
+            "title": "Total Ad Sightings"
+          },
+          "playable_video_mp4s": {
+            "type": "integer",
+            "title": "Playable Video Mp4S"
+          },
+          "unique_brands_indexed": {
+            "type": "integer",
+            "title": "Unique Brands Indexed"
+          },
+          "unique_keywords_indexed": {
+            "type": "integer",
+            "title": "Unique Keywords Indexed"
+          },
+          "why_1000_beats_100_summary": {
+            "type": "string",
+            "title": "Why 1000 Beats 100 Summary"
+          },
+          "good_vs_bad_signals": {
+            "items": {
+              "$ref": "#/components/schemas/GoodVsBadSignal"
+            },
+            "type": "array",
+            "title": "Good Vs Bad Signals"
+          },
+          "learned_patterns": {
+            "items": {
+              "$ref": "#/components/schemas/LearnedPatternStat"
+            },
+            "type": "array",
+            "title": "Learned Patterns"
+          },
+          "serp_placements_captured": {
+            "items": {
+              "$ref": "#/components/schemas/SerpPlacementShare"
+            },
+            "type": "array",
+            "title": "Serp Placements Captured"
+          },
+          "scale_projections": {
+            "items": {
+              "$ref": "#/components/schemas/ScaleProjectionTier"
+            },
+            "type": "array",
+            "title": "Scale Projections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "storage_engine",
+          "is_persistent_postgres",
+          "total_creatives_stored",
+          "total_ad_sightings",
+          "playable_video_mp4s",
+          "unique_brands_indexed",
+          "unique_keywords_indexed",
+          "why_1000_beats_100_summary",
+          "good_vs_bad_signals",
+          "learned_patterns",
+          "serp_placements_captured",
+          "scale_projections"
+        ],
+        "title": "CorpusFlywheelOut"
+      },
       "CreativeGenerateRequest": {
         "properties": {
           "prompt": {
@@ -4691,6 +4792,44 @@
         ],
         "title": "DatabasePatternComparison"
       },
+      "GoodVsBadSignal": {
+        "properties": {
+          "signal_name": {
+            "type": "string",
+            "title": "Signal Name"
+          },
+          "weight_pct": {
+            "type": "integer",
+            "title": "Weight Pct"
+          },
+          "how_measured": {
+            "type": "string",
+            "title": "How Measured"
+          },
+          "good_winner_threshold": {
+            "type": "string",
+            "title": "Good Winner Threshold"
+          },
+          "bad_loser_threshold": {
+            "type": "string",
+            "title": "Bad Loser Threshold"
+          },
+          "unlocked_at_budget": {
+            "type": "string",
+            "title": "Unlocked At Budget"
+          }
+        },
+        "type": "object",
+        "required": [
+          "signal_name",
+          "weight_pct",
+          "how_measured",
+          "good_winner_threshold",
+          "bad_loser_threshold",
+          "unlocked_at_budget"
+        ],
+        "title": "GoodVsBadSignal"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4982,6 +5121,44 @@
           "roas"
         ],
         "title": "KeywordPerformanceOut"
+      },
+      "LearnedPatternStat": {
+        "properties": {
+          "pattern_name": {
+            "type": "string",
+            "title": "Pattern Name"
+          },
+          "creatives_count": {
+            "type": "integer",
+            "title": "Creatives Count"
+          },
+          "total_sightings": {
+            "type": "integer",
+            "title": "Total Sightings"
+          },
+          "video_count": {
+            "type": "integer",
+            "title": "Video Count"
+          },
+          "avg_quality_score": {
+            "type": "number",
+            "title": "Avg Quality Score"
+          },
+          "learning_takeaway": {
+            "type": "string",
+            "title": "Learning Takeaway"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pattern_name",
+          "creatives_count",
+          "total_sightings",
+          "video_count",
+          "avg_quality_score",
+          "learning_takeaway"
+        ],
+        "title": "LearnedPatternStat"
       },
       "MasterRemakeShot": {
         "properties": {
@@ -5732,6 +5909,64 @@
         ],
         "title": "SbCampaignAuditOut"
       },
+      "ScaleProjectionTier": {
+        "properties": {
+          "budget_usd": {
+            "type": "integer",
+            "title": "Budget Usd"
+          },
+          "cost_per_1k_usd": {
+            "type": "number",
+            "title": "Cost Per 1K Usd"
+          },
+          "actor_mode": {
+            "type": "string",
+            "title": "Actor Mode"
+          },
+          "total_sponsored_ads": {
+            "type": "integer",
+            "title": "Total Sponsored Ads"
+          },
+          "estimated_sb_videos_mp4": {
+            "type": "integer",
+            "title": "Estimated Sb Videos Mp4"
+          },
+          "estimated_unique_sb_videos": {
+            "type": "integer",
+            "title": "Estimated Unique Sb Videos"
+          },
+          "estimated_sb_banners": {
+            "type": "integer",
+            "title": "Estimated Sb Banners"
+          },
+          "estimated_sp_product_ads": {
+            "type": "integer",
+            "title": "Estimated Sp Product Ads"
+          },
+          "keywords_covered_2pages": {
+            "type": "integer",
+            "title": "Keywords Covered 2Pages"
+          },
+          "intelligence_unlock": {
+            "type": "string",
+            "title": "Intelligence Unlock"
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget_usd",
+          "cost_per_1k_usd",
+          "actor_mode",
+          "total_sponsored_ads",
+          "estimated_sb_videos_mp4",
+          "estimated_unique_sb_videos",
+          "estimated_sb_banners",
+          "estimated_sp_product_ads",
+          "keywords_covered_2pages",
+          "intelligence_unlock"
+        ],
+        "title": "ScaleProjectionTier"
+      },
       "ScrapedAdOut": {
         "properties": {
           "id": {
@@ -5885,6 +6120,34 @@
           "created_at"
         ],
         "title": "ScrapedAdOut"
+      },
+      "SerpPlacementShare": {
+        "properties": {
+          "placement_type": {
+            "type": "string",
+            "title": "Placement Type"
+          },
+          "share_pct": {
+            "type": "string",
+            "title": "Share Pct"
+          },
+          "per_page_yield": {
+            "type": "string",
+            "title": "Per Page Yield"
+          },
+          "fields_captured": {
+            "type": "string",
+            "title": "Fields Captured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "placement_type",
+          "share_pct",
+          "per_page_yield",
+          "fields_captured"
+        ],
+        "title": "SerpPlacementShare"
       },
       "SpVideoFeatureSlot": {
         "properties": {

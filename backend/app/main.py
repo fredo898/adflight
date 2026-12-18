@@ -36,12 +36,19 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
-    # Idempotent migration for pre-existing SQLite workspaces
-    try:
-        with engine.begin() as conn:
-            conn.execute(text("ALTER TABLE workspace_state ADD COLUMN base_plan_monthly_usd FLOAT DEFAULT 1.0"))
-    except Exception:
-        pass
+    # Safe idempotent column migrations for pre-existing SQLite or PostgreSQL tables
+    migration_stmts = [
+        "ALTER TABLE workspace_state ADD COLUMN base_plan_monthly_usd FLOAT DEFAULT 1.0",
+        "ALTER TABLE scraped_ads ADD COLUMN sighting_count INTEGER DEFAULT 1",
+        "ALTER TABLE scraped_ads ADD COLUMN learned_hook_pattern VARCHAR(80) DEFAULT '0-3s Visual Proof Hook'",
+        "ALTER TABLE scraped_ads ADD COLUMN last_seen_at TIMESTAMP",
+    ]
+    for stmt in migration_stmts:
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(stmt))
+        except Exception:
+            pass
     uploads_dir = Path(settings.uploads_dir)
     uploads_dir.mkdir(parents=True, exist_ok=True)
     db = SessionLocal()

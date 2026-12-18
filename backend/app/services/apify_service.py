@@ -9,6 +9,7 @@ the public UI completely white-labeled as AdFlight Live Discovery.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import hashlib
 import re
 from typing import Any
@@ -188,6 +189,22 @@ def _extract_tags(keyword: str, brand: str, ad_type: str, headline: str, has_vid
     return sorted(candidates)[:5]
 
 
+def _infer_learned_hook_pattern(ad_type: str, headline: str, has_video: bool) -> str:
+    """Classify structured creative pattern for SQL cross-client learning."""
+    h = (headline or "").lower()
+    if has_video or "video" in (ad_type or "").lower():
+        if any(w in h for w in ("waterproof", "leakproof", "absorb", "shower", "spill", "pour", "seal", "dry")):
+            return "0-3s Liquid / Physical Proof Video"
+        if any(w in h for w in ("easy", "hand", "self", "non scratch", "reusable", "slip", "ergonomic")):
+            return "Hands-On Tactile Demo Video"
+        return "Muted-Autoplay Benefit Hook Video"
+    if "brand" in (ad_type or "").lower():
+        if any(w in h for w in ("pack", "count", "variety", "set", "piece")):
+            return "Multi-Pack Value Story Banner"
+        return "1200x628 Zero-Text Lifestyle Banner"
+    return "High-Review Social Proof Product Card"
+
+
 def normalize_apify_item(
     raw: RawApifyItem,
     search_keyword: str,
@@ -250,6 +267,7 @@ def normalize_apify_item(
         "tags": _extract_tags(keyword_clean, brand, ad_type, headline, bool(raw.videoUrl)),
         "apify_run_id": run_id,
         "raw_payload": raw.model_dump(exclude_none=True),
+        "learned_hook_pattern": _infer_learned_hook_pattern(ad_type, headline, bool(raw.videoUrl)),
     }
 
 
@@ -278,6 +296,15 @@ def ingest_raw_items(
             .first()
         )
         if existing:
+            # Compounding SQL learning: increment longevity sighting count & enrich missing telemetry
+            existing.sighting_count = (existing.sighting_count or 1) + 1
+            existing.last_seen_at = datetime.now(timezone.utc)
+            if normalized.get("video_url") and not existing.video_url:
+                existing.video_url = normalized["video_url"]
+            if normalized.get("rating") is not None and existing.rating is None:
+                existing.rating = normalized["rating"]
+            if normalized.get("review_count") is not None and existing.review_count is None:
+                existing.review_count = normalized["review_count"]
             seen_hashes.add(d_hash)
             skipped += 1
             continue

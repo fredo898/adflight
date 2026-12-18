@@ -104,6 +104,9 @@ class ScrapedAd(Base):
     tags: Mapped[list] = mapped_column(JSON, default=list)
     apify_run_id: Mapped[str | None] = mapped_column(String(80))
     raw_payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    sighting_count: Mapped[int] = mapped_column(Integer, default=1)
+    learned_hook_pattern: Mapped[str] = mapped_column(String(80), default="0-3s Visual Proof Hook")
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
