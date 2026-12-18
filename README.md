@@ -7,6 +7,14 @@
 [![Next.js](https://img.shields.io/badge/Next.js-React%2019-137A4B?style=flat-square)](frontend/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-1C2421?style=flat-square)](LICENSE)
 
+### Live Demo (Temporary Railway Hosting)
+
+- **Creative Platform UI**: https://adflight-web-production.up.railway.app
+- **Interactive Swagger OpenAPI Docs**: https://adflight-api-production.up.railway.app/docs
+- **ReDoc Reference**: https://adflight-api-production.up.railway.app/redoc
+
+---
+
 AdFlight connects the entire Amazon Sponsored Ads creative lifecycle in one open, API-first workspace:
 
 1. **Apify Ad Search Scraper & Cleaner (`1. Ads Library`)** — Pulls Amazon search results via Apify Actors (or raw webhook JSON), strips noisy HTML, classifies **Sponsored Brand / Sponsored Display / Sponsored Products**, deduplicates via SHA-256 hashing, and scores ad quality.
