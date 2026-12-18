@@ -373,6 +373,39 @@ def test_full_creative_pipeline():
         assert up_data["split_test"]["variant_a"]["variant_id"] == creative_id
         assert up_data["moderation_status"] == "PENDING_REVIEW"
 
+        # 12. Brand & Product Reverse-Engineering Playbook (Moodclue + Healthy Earth Snacks + MCP)
+        playbook = client.post(
+            "/api/v1/brands/reverse-engineer",
+            json={
+                "brand_name": "Moodclue",
+                "product_name": "Gracie West Dish Cloth",
+                "run_live_scrape": False,
+            },
+        )
+        assert playbook.status_code == 200
+        pb = playbook.json()
+        assert len(pb["keyword_clusters"]) >= 4
+        assert len(pb["winning_ads"]) >= 1
+        assert pb["improvement_hypothesis"]["headline"]
+        assert "format: videomd" in pb["master_video_md"]
+        assert len(pb["master_shots"]) == 3
+        assert len(pb["sp_video_plan"]) == 3
+
+        mcp_pb = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 4,
+                "method": "tools/call",
+                "params": {
+                    "name": "reverse_engineer_brand_product",
+                    "arguments": {"brand_name": "Healthy Earth Snacks", "product_name": "Healthy Snacks Variety Pack"},
+                },
+            },
+        )
+        assert mcp_pb.status_code == 200
+        assert "Nut Cravings" in mcp_pb.json()["result"]["content"][0]["text"]
+
     from app.database import engine
 
     engine.dispose()

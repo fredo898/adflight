@@ -14,6 +14,7 @@ import { AiStudioPanel } from "@/components/AiStudioPanel";
 import { ApiExplorerPanel } from "@/components/ApiExplorerPanel";
 import { AssetLibraryPanel } from "@/components/AssetLibraryPanel";
 import { BillingOnboardingPanel } from "@/components/BillingOnboardingPanel";
+import { BrandPlaybookPanel } from "@/components/BrandPlaybookPanel";
 import { DiscussionPanel } from "@/components/DiscussionPanel";
 import { Sidebar } from "@/components/Sidebar";
 import { SplitTestPanel } from "@/components/SplitTestPanel";
@@ -159,6 +160,19 @@ export default function HomePage() {
     setActiveTab("studio");
   }
 
+  function handleLaunchStudioFromPlaybook(
+    brief: string,
+    targetFormat: "Sponsored Brand" | "Sponsored Brands Video" | "Sponsored Products Video",
+    referenceAdIds: string[]
+  ) {
+    if (referenceAdIds.length > 0) {
+      setSelectedReferenceIds(referenceAdIds);
+    }
+    setPrefillPrompt(brief);
+    setPrefillAdType(targetFormat);
+    setActiveTab("studio");
+  }
+
   const pendingCount = creatives.filter((c) => c.approval_status === "pending").length;
 
   return (
@@ -227,6 +241,14 @@ export default function HomePage() {
         <div className="p-5 flex-1 space-y-5">
           {activeTab === "overview" && (
             <>
+              <BrandPlaybookPanel
+                ads={ads}
+                onRefresh={loadAll}
+                onInspectAd={setInspectedAd}
+                onLaunchStudio={handleLaunchStudioFromPlaybook}
+                onOpenApprovals={() => setActiveTab("discussions")}
+              />
+
               <div className="grid grid-cols-1 2xl:grid-cols-12 gap-5">
                 <div className="2xl:col-span-7">
                   <AdsLibraryPanel

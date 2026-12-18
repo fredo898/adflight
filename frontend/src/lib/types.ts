@@ -128,6 +128,73 @@ export interface VideoMdExport {
   video_md: string;
 }
 
+export interface KeywordClusterItem {
+  cluster: string;
+  keyword: string;
+  intent: string;
+}
+
+export interface CreativeHypothesis {
+  headline: string;
+  why_competitors_win: string;
+  where_we_beat_them: string;
+  approval_to_amazon_steps: string[];
+}
+
+export interface WinningAdSummary {
+  ad_id: string;
+  asin?: string | null;
+  brand_name: string;
+  ad_type: string;
+  search_keyword: string;
+  headline: string;
+  image_url: string;
+  video_url?: string | null;
+  landing_url?: string | null;
+  rating?: number | null;
+  review_count?: number | null;
+  price_display?: string | null;
+  production_mix_verdict: string;
+  hook_score: number;
+  top_hook: string;
+  top_improvement: string;
+}
+
+export interface MasterRemakeShot {
+  shot_number: number;
+  timestamp: string;
+  phase: string;
+  production_method: string;
+  camera_spec: string;
+  lighting_setup: string;
+  remake_method: string;
+  remake_blueprint: string;
+}
+
+export interface BrandPlaybook {
+  brand_name: string;
+  product_name: string;
+  asin?: string | null;
+  marketplace: string;
+  keyword_clusters: KeywordClusterItem[];
+  scrape_summary: Array<Record<string, unknown>>;
+  used_cross_category_fallback: boolean;
+  total_matched_ads: number;
+  winning_production_mix: string;
+  production_breakdown: Record<string, number>;
+  improvement_hypothesis: CreativeHypothesis;
+  winning_ads: WinningAdSummary[];
+  master_shots: MasterRemakeShot[];
+  sp_video_plan: SpVideoFeatureSlot[];
+  brand_assets: Array<{ asset_id: string; title: string; asset_type: string; file_url: string }>;
+  master_video_md: string;
+  videomd_token_estimate: number;
+  sb_banner_brief: string;
+  sb_video_brief: string;
+  sp_video_brief: string;
+  reference_ad_ids: string[];
+}
+
 export interface AdAnalysis {
   ad_id: string;
   brand_name: string;

@@ -8,6 +8,7 @@ import type {
   AmazonPushLog,
   BillingSummary,
   BrandAsset,
+  BrandPlaybook,
   CreativeThread,
   CreativeVariant,
   KeywordMismatchOpportunity,
@@ -93,6 +94,18 @@ export const api = {
   runVideoAiScan: (adId: string) =>
     request<AdAnalysis>(`/api/v1/ads/${adId}/video-ai-analyze`, { method: "POST" }),
   getAdVideoMd: (adId: string) => request<VideoMdExport>(`/api/v1/ads/${adId}/video-md`),
+  reverseEngineerBrand: (payload: {
+    brand_name: string;
+    product_name: string;
+    asin?: string;
+    extra_keywords?: string[];
+    marketplace?: string;
+    run_live_scrape?: boolean;
+  }) =>
+    request<BrandPlaybook>("/api/v1/brands/reverse-engineer", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   chatWithAd: (adId: string, payload: { question: string; asset_ids?: string[] }) =>
     request<AdChatResponse>(`/api/v1/ads/${adId}/chat`, {
       method: "POST",

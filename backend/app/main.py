@@ -25,7 +25,7 @@ from app.models import (
     UsageLedgerEntry,
     WorkspaceState,
 )
-from app.routers import ads, assets, billing, datadoe, discussions, mcp, performance, reviews, split_tests, studio
+from app.routers import ads, assets, billing, brands, datadoe, discussions, mcp, performance, reviews, split_tests, studio
 from app.schemas import WorkspaceOverview
 from app.seed import seed_database
 
@@ -78,6 +78,7 @@ uploads_path.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(uploads_path)), name="uploads")
 
 app.include_router(ads.router)
+app.include_router(brands.router)
 app.include_router(assets.router)
 app.include_router(studio.router)
 app.include_router(discussions.router)

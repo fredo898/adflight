@@ -25,6 +25,7 @@ from app.routers.performance import compute_keyword_mismatches
 from app.services.ad_analysis_service import analyze_scraped_ad
 from app.services.ai_providers import generate_ad_creatives
 from app.services.amazon_compliance import evaluate_creative_compliance
+from app.services.brand_playbook_service import run_brand_reverse_engineering_playbook
 from app.services.datadoe_service import push_creative_via_datadoe
 from app.services.videomd_exporter import build_video_md_document
 
@@ -44,6 +45,24 @@ MCP_TOOLS: list[dict[str, Any]] = [
                 "ad_id": {"type": "string", "description": "ID of the ad from the Ads Library"},
                 "keyword": {"type": "string", "description": "Optional keyword to analyze the top ad for if ad_id is omitted"},
             },
+        },
+    },
+    {
+        "name": "reverse_engineer_brand_product",
+        "description": (
+            "End-to-end Brand + Product workflow: pass any brand & product (e.g. 'Nike' + 'Running Shoes' or "
+            "'Moodclue' + 'Gracie West Dish Cloth'), expand buyer keywords, identify winning Amazon Sponsored Ads "
+            "& Videos, and return a rea-video shot-by-shot remake playbook + layered VIDEO.md spec."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "brand_name": {"type": "string"},
+                "product_name": {"type": "string"},
+                "asin": {"type": "string"},
+                "run_live_scrape": {"type": "boolean", "default": False},
+            },
+            "required": ["brand_name", "product_name"],
         },
     },
     {
@@ -273,6 +292,15 @@ async def _execute_tool(name: str, args: dict[str, Any], db: Session) -> dict[st
         if not ad:
             return {"error": "No matching ad found in Ads Library"}
         return analyze_scraped_ad(ad, db=db)
+
+    if name == "reverse_engineer_brand_product":
+        return await run_brand_reverse_engineering_playbook(
+            db=db,
+            brand_name=args["brand_name"],
+            product_name=args["product_name"],
+            asin=args.get("asin"),
+            run_live_scrape=bool(args.get("run_live_scrape", False)),
+        )
 
     if name == "get_ad_video_md":
         ad = None

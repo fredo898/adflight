@@ -202,6 +202,93 @@ class VideoMdExportOut(BaseModel):
     video_md: str
 
 
+# ---------- Brand & Product Reverse-Engineering Playbook ----------
+class KeywordClusterItem(BaseModel):
+    cluster: str
+    keyword: str
+    intent: str
+
+
+class BrandKeywordPreviewRequest(BaseModel):
+    brand_name: str = Field(..., min_length=1, examples=["Nike"])
+    product_name: str = Field(..., min_length=2, examples=["Running Shoes"])
+    extra_keywords: list[str] = Field(default_factory=list)
+
+
+class BrandPlaybookRequest(BaseModel):
+    brand_name: str = Field(..., min_length=1, examples=["Moodclue"])
+    product_name: str = Field(..., min_length=2, examples=["Gracie West Dish Cloth"])
+    asin: str | None = Field(default=None, examples=["B0YOURASIN"])
+    extra_keywords: list[str] = Field(default_factory=list)
+    marketplace: Literal["US", "UK", "DE", "CA", "JP"] = "US"
+    run_live_scrape: bool = Field(
+        default=False,
+        description="When true, pulls fresh live Amazon SERP ads & SB Videos for the top expanded keyword(s) before reverse-engineering.",
+    )
+    max_keywords_to_scrape: int = Field(default=1, ge=1, le=2)
+
+
+class WinningAdSummary(BaseModel):
+    ad_id: str
+    asin: str | None = None
+    brand_name: str
+    ad_type: str
+    search_keyword: str
+    headline: str
+    image_url: str
+    video_url: str | None = None
+    landing_url: str | None = None
+    rating: float | None = None
+    review_count: int | None = None
+    price_display: str | None = None
+    production_mix_verdict: str
+    hook_score: int
+    top_hook: str
+    top_improvement: str
+
+
+class MasterRemakeShot(BaseModel):
+    shot_number: int
+    timestamp: str
+    phase: str
+    production_method: str
+    camera_spec: str
+    lighting_setup: str
+    remake_method: str
+    remake_blueprint: str
+
+
+class CreativeHypothesisOut(BaseModel):
+    headline: str
+    why_competitors_win: str
+    where_we_beat_them: str
+    approval_to_amazon_steps: list[str]
+
+
+class BrandPlaybookOut(BaseModel):
+    brand_name: str
+    product_name: str
+    asin: str | None = None
+    marketplace: str
+    keyword_clusters: list[KeywordClusterItem]
+    scrape_summary: list[dict[str, Any]]
+    used_cross_category_fallback: bool
+    total_matched_ads: int
+    winning_production_mix: str
+    production_breakdown: dict[str, int]
+    improvement_hypothesis: CreativeHypothesisOut
+    winning_ads: list[WinningAdSummary]
+    master_shots: list[MasterRemakeShot]
+    sp_video_plan: list[SpVideoFeatureSlot]
+    brand_assets: list[dict[str, Any]]
+    master_video_md: str
+    videomd_token_estimate: int
+    sb_banner_brief: str
+    sb_video_brief: str
+    sp_video_brief: str
+    reference_ad_ids: list[str]
+
+
 class AdAnalysisOut(BaseModel):
     ad_id: str
     brand_name: str

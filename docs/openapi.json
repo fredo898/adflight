@@ -445,6 +445,92 @@
         }
       }
     },
+    "/api/v1/brands/keywords": {
+      "post": {
+        "tags": [
+          "Brand & Product Reverse-Engineering"
+        ],
+        "summary": "Expand a Brand + Product into high-intent Amazon buyer keyword clusters",
+        "operationId": "preview_brand_keywords_api_v1_brands_keywords_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandKeywordPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/KeywordClusterItem"
+                  },
+                  "type": "array",
+                  "title": "Response Preview Brand Keywords Api V1 Brands Keywords Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/brands/reverse-engineer": {
+      "post": {
+        "tags": [
+          "Brand & Product Reverse-Engineering"
+        ],
+        "summary": "Upload Brand + Product -> scan category keywords -> reverse-engineer winning ads & videos into a VIDEO.md remake playbook",
+        "operationId": "reverse_engineer_brand_product_api_v1_brands_reverse_engineer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandPlaybookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandPlaybookOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/assets": {
       "get": {
         "tags": [
@@ -3039,6 +3125,253 @@
         ],
         "title": "BrandAssetOut"
       },
+      "BrandKeywordPreviewRequest": {
+        "properties": {
+          "brand_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Brand Name",
+            "examples": [
+              "Nike"
+            ]
+          },
+          "product_name": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Product Name",
+            "examples": [
+              "Running Shoes"
+            ]
+          },
+          "extra_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Keywords"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand_name",
+          "product_name"
+        ],
+        "title": "BrandKeywordPreviewRequest"
+      },
+      "BrandPlaybookOut": {
+        "properties": {
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "asin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asin"
+          },
+          "marketplace": {
+            "type": "string",
+            "title": "Marketplace"
+          },
+          "keyword_clusters": {
+            "items": {
+              "$ref": "#/components/schemas/KeywordClusterItem"
+            },
+            "type": "array",
+            "title": "Keyword Clusters"
+          },
+          "scrape_summary": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Scrape Summary"
+          },
+          "used_cross_category_fallback": {
+            "type": "boolean",
+            "title": "Used Cross Category Fallback"
+          },
+          "total_matched_ads": {
+            "type": "integer",
+            "title": "Total Matched Ads"
+          },
+          "winning_production_mix": {
+            "type": "string",
+            "title": "Winning Production Mix"
+          },
+          "production_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Production Breakdown"
+          },
+          "improvement_hypothesis": {
+            "$ref": "#/components/schemas/CreativeHypothesisOut"
+          },
+          "winning_ads": {
+            "items": {
+              "$ref": "#/components/schemas/WinningAdSummary"
+            },
+            "type": "array",
+            "title": "Winning Ads"
+          },
+          "master_shots": {
+            "items": {
+              "$ref": "#/components/schemas/MasterRemakeShot"
+            },
+            "type": "array",
+            "title": "Master Shots"
+          },
+          "sp_video_plan": {
+            "items": {
+              "$ref": "#/components/schemas/SpVideoFeatureSlot"
+            },
+            "type": "array",
+            "title": "Sp Video Plan"
+          },
+          "brand_assets": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Brand Assets"
+          },
+          "master_video_md": {
+            "type": "string",
+            "title": "Master Video Md"
+          },
+          "videomd_token_estimate": {
+            "type": "integer",
+            "title": "Videomd Token Estimate"
+          },
+          "sb_banner_brief": {
+            "type": "string",
+            "title": "Sb Banner Brief"
+          },
+          "sb_video_brief": {
+            "type": "string",
+            "title": "Sb Video Brief"
+          },
+          "sp_video_brief": {
+            "type": "string",
+            "title": "Sp Video Brief"
+          },
+          "reference_ad_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reference Ad Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand_name",
+          "product_name",
+          "marketplace",
+          "keyword_clusters",
+          "scrape_summary",
+          "used_cross_category_fallback",
+          "total_matched_ads",
+          "winning_production_mix",
+          "production_breakdown",
+          "improvement_hypothesis",
+          "winning_ads",
+          "master_shots",
+          "sp_video_plan",
+          "brand_assets",
+          "master_video_md",
+          "videomd_token_estimate",
+          "sb_banner_brief",
+          "sb_video_brief",
+          "sp_video_brief",
+          "reference_ad_ids"
+        ],
+        "title": "BrandPlaybookOut"
+      },
+      "BrandPlaybookRequest": {
+        "properties": {
+          "brand_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Brand Name",
+            "examples": [
+              "Moodclue"
+            ]
+          },
+          "product_name": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Product Name",
+            "examples": [
+              "Gracie West Dish Cloth"
+            ]
+          },
+          "asin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asin",
+            "examples": [
+              "B0YOURASIN"
+            ]
+          },
+          "extra_keywords": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extra Keywords"
+          },
+          "marketplace": {
+            "type": "string",
+            "enum": [
+              "US",
+              "UK",
+              "DE",
+              "CA",
+              "JP"
+            ],
+            "title": "Marketplace",
+            "default": "US"
+          },
+          "run_live_scrape": {
+            "type": "boolean",
+            "title": "Run Live Scrape",
+            "description": "When true, pulls fresh live Amazon SERP ads & SB Videos for the top expanded keyword(s) before reverse-engineering.",
+            "default": false
+          },
+          "max_keywords_to_scrape": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Max Keywords To Scrape",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "brand_name",
+          "product_name"
+        ],
+        "title": "BrandPlaybookRequest"
+      },
       "ComplianceCheckRequest": {
         "properties": {
           "ad_type": {
@@ -3313,6 +3646,37 @@
           "variants"
         ],
         "title": "CreativeGenerateResponse"
+      },
+      "CreativeHypothesisOut": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "why_competitors_win": {
+            "type": "string",
+            "title": "Why Competitors Win"
+          },
+          "where_we_beat_them": {
+            "type": "string",
+            "title": "Where We Beat Them"
+          },
+          "approval_to_amazon_steps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approval To Amazon Steps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "why_competitors_win",
+          "where_we_beat_them",
+          "approval_to_amazon_steps"
+        ],
+        "title": "CreativeHypothesisOut"
       },
       "CreativeStatusUpdate": {
         "properties": {
@@ -3768,6 +4132,29 @@
         ],
         "title": "JsonRpcRequest"
       },
+      "KeywordClusterItem": {
+        "properties": {
+          "cluster": {
+            "type": "string",
+            "title": "Cluster"
+          },
+          "keyword": {
+            "type": "string",
+            "title": "Keyword"
+          },
+          "intent": {
+            "type": "string",
+            "title": "Intent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cluster",
+          "keyword",
+          "intent"
+        ],
+        "title": "KeywordClusterItem"
+      },
       "KeywordMismatchOpportunity": {
         "properties": {
           "product_name": {
@@ -3957,6 +4344,54 @@
           "roas"
         ],
         "title": "KeywordPerformanceOut"
+      },
+      "MasterRemakeShot": {
+        "properties": {
+          "shot_number": {
+            "type": "integer",
+            "title": "Shot Number"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "production_method": {
+            "type": "string",
+            "title": "Production Method"
+          },
+          "camera_spec": {
+            "type": "string",
+            "title": "Camera Spec"
+          },
+          "lighting_setup": {
+            "type": "string",
+            "title": "Lighting Setup"
+          },
+          "remake_method": {
+            "type": "string",
+            "title": "Remake Method"
+          },
+          "remake_blueprint": {
+            "type": "string",
+            "title": "Remake Blueprint"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shot_number",
+          "timestamp",
+          "phase",
+          "production_method",
+          "camera_spec",
+          "lighting_setup",
+          "remake_method",
+          "remake_blueprint"
+        ],
+        "title": "MasterRemakeShot"
       },
       "PublicReviewDecision": {
         "properties": {
@@ -5689,6 +6124,130 @@
         },
         "type": "object",
         "title": "VideoPullRequest"
+      },
+      "WinningAdSummary": {
+        "properties": {
+          "ad_id": {
+            "type": "string",
+            "title": "Ad Id"
+          },
+          "asin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asin"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "ad_type": {
+            "type": "string",
+            "title": "Ad Type"
+          },
+          "search_keyword": {
+            "type": "string",
+            "title": "Search Keyword"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
+          "landing_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Landing Url"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "review_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Count"
+          },
+          "price_display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Display"
+          },
+          "production_mix_verdict": {
+            "type": "string",
+            "title": "Production Mix Verdict"
+          },
+          "hook_score": {
+            "type": "integer",
+            "title": "Hook Score"
+          },
+          "top_hook": {
+            "type": "string",
+            "title": "Top Hook"
+          },
+          "top_improvement": {
+            "type": "string",
+            "title": "Top Improvement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_id",
+          "brand_name",
+          "ad_type",
+          "search_keyword",
+          "headline",
+          "image_url",
+          "production_mix_verdict",
+          "hook_score",
+          "top_hook",
+          "top_improvement"
+        ],
+        "title": "WinningAdSummary"
       },
       "WorkspaceOverview": {
         "properties": {
