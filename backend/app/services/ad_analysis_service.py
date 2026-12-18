@@ -22,6 +22,11 @@ from app.services.video_ai_analyzer import (
     compute_database_corpus_stats,
     run_multimodal_video_ai_scan,
 )
+from app.services.videomd_exporter import (
+    build_video_md_document,
+    compute_production_mix,
+    enrich_shot_forensics,
+)
 
 
 def analyze_scraped_ad(ad: ScrapedAd, db: Session | None = None, live_ai_override: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -139,7 +144,13 @@ def analyze_scraped_ad(ad: ScrapedAd, db: Session | None = None, live_ai_overrid
             "Use the Video AI scan to inspect scene pacing, mute-first caption legibility, product framing, and category gaps."
         ),
     )
-    timeline_beats = (live_ai_override or {}).get("timeline_beats") or default_beats
+    raw_beats = (live_ai_override or {}).get("timeline_beats") or default_beats
+    timeline_beats = enrich_shot_forensics(
+        ad=ad,
+        beats=raw_beats,
+        is_live_vision=(ai_engine_mode == "gemini_multimodal_live"),
+    )
+    production_verdict, production_breakdown = compute_production_mix(timeline_beats)
     improvement_opportunities = (live_ai_override or {}).get("improvement_recommendations") or default_improvements
     visual_elements = (live_ai_override or {}).get("visual_elements_detected") or detected_elements
 
@@ -155,6 +166,8 @@ def analyze_scraped_ad(ad: ScrapedAd, db: Session | None = None, live_ai_overrid
         ),
         "product_frame_coverage_pct": frame_pct,
         "hook_score": min(98, 84 + (seed_val % 13)),
+        "production_mix_verdict": production_verdict,
+        "production_breakdown": production_breakdown,
         "compliance_flags": [
             "Product >=50% frame verified",
             "No static slideshow / bare 360° spin",
@@ -177,7 +190,7 @@ def analyze_scraped_ad(ad: ScrapedAd, db: Session | None = None, live_ai_overrid
         f"Product >=60% of frame, zero slideshow/360 spin, zero letterboxing."
     )
 
-    return {
+    result = {
         "ad_id": ad.id,
         "brand_name": ad.brand_name,
         "ad_type": ad.ad_type,
@@ -199,6 +212,9 @@ def analyze_scraped_ad(ad: ScrapedAd, db: Session | None = None, live_ai_overrid
         "sb_upgrade_brief": sb_upgrade_brief,
         "sp_video_brief": sp_video_brief,
     }
+    videomd_pkg = build_video_md_document(ad, result)
+    result["video_breakdown"]["videomd_token_estimate"] = videomd_pkg["token_estimate"]
+    return result
 
 
 async def analyze_scraped_ad_with_video_ai(ad: ScrapedAd, db: Session) -> dict[str, Any]:

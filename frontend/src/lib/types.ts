@@ -79,6 +79,14 @@ export interface VideoBeat {
   visual_action: string;
   caption_or_audio: string;
   product_frame_pct: number;
+  production_method?: string;
+  origin_confidence?: string;
+  camera_spec?: string;
+  lighting_setup?: string;
+  color_grade?: string;
+  transition?: string;
+  remake_method?: string;
+  remake_blueprint?: string;
 }
 
 export interface SpVideoFeatureSlot {
@@ -100,9 +108,24 @@ export interface VideoBreakdown {
   audio_behavior: string;
   product_frame_coverage_pct: number;
   hook_score: number;
+  production_mix_verdict?: string;
+  production_breakdown?: Record<string, number>;
+  videomd_token_estimate?: number;
   compliance_flags: string[];
   timeline_beats: VideoBeat[];
   sp_multi_video_slots: SpVideoFeatureSlot[];
+}
+
+export interface VideoMdExport {
+  ad_id: string;
+  brand_name: string;
+  asin?: string | null;
+  filename: string;
+  token_estimate: number;
+  production_mix_verdict: string;
+  production_breakdown: Record<string, number>;
+  shots_count: number;
+  video_md: string;
 }
 
 export interface AdAnalysis {

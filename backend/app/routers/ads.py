@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
@@ -17,6 +20,7 @@ from app.schemas import (
     ApifyIngestResult,
     ApifyScrapeRequest,
     ScrapedAdOut,
+    VideoMdExportOut,
     VideoPullRequest,
 )
 from app.services.ad_analysis_service import (
@@ -24,6 +28,7 @@ from app.services.ad_analysis_service import (
     analyze_scraped_ad_with_video_ai,
 )
 from app.services.apify_service import ingest_raw_items, run_apify_scrape, run_live_video_pull
+from app.services.videomd_exporter import build_video_md_document
 from app.services.billing_service import charge_usage_tokens
 
 router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
@@ -79,6 +84,30 @@ async def run_video_ai_analysis(ad_id: str, db: Session = Depends(get_db)) -> Ad
     if not ad:
         raise HTTPException(status_code=404, detail="Ad not found")
     return AdAnalysisOut(**(await analyze_scraped_ad_with_video_ai(ad, db=db)))
+
+
+@router.get(
+    "/{ad_id}/video-md",
+    response_model=VideoMdExportOut,
+    summary="Export layered VIDEO.md shot-by-shot reverse-engineering spec (pass ?raw=true for direct text/markdown download)",
+)
+def export_ad_video_md(
+    ad_id: str,
+    raw: bool = Query(default=False, description="When true, returns raw text/markdown VIDEO.md file instead of JSON."),
+    db: Session = Depends(get_db),
+) -> Any:
+    ad = db.query(ScrapedAd).filter(ScrapedAd.id == ad_id).first()
+    if not ad:
+        raise HTTPException(status_code=404, detail="Ad not found")
+    analysis = analyze_scraped_ad(ad, db=db)
+    pkg = build_video_md_document(ad, analysis)
+    if raw:
+        return PlainTextResponse(
+            content=pkg["video_md"],
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{pkg["filename"]}"'},
+        )
+    return VideoMdExportOut(**pkg)
 
 
 @router.post(

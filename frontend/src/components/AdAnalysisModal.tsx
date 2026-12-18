@@ -3,12 +3,17 @@
 import React, { useEffect, useState } from "react";
 import {
   ArrowUpRight,
+  Camera,
+  Check,
   CheckCircle2,
   Clapperboard,
+  Copy,
   Cpu,
   Database,
+  Download,
   Eye,
   ExternalLink,
+  FileCode2,
   Film,
   FolderOpen,
   Loader2,
@@ -18,12 +23,28 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Sun,
   VolumeX,
   Wand2,
   X,
 } from "lucide-react";
-import { api, resolveMediaUrl } from "@/lib/api";
-import type { AdAnalysis, AdChatResponse, BrandAsset, ScrapedAd } from "@/lib/types";
+import { API_BASE, api, resolveMediaUrl } from "@/lib/api";
+import type { AdAnalysis, AdChatResponse, BrandAsset, ScrapedAd, VideoMdExport } from "@/lib/types";
+
+const PRODUCTION_BADGE: Record<string, { label: string; cls: string }> = {
+  live_action: { label: "Live Action", cls: "bg-emerald-500/20 text-emerald-200 border-emerald-400/40" },
+  ai_generated: { label: "AI Video", cls: "bg-violet-500/25 text-violet-200 border-violet-400/40" },
+  "3d_render": { label: "3D Render", cls: "bg-sky-500/25 text-sky-200 border-sky-400/40" },
+  code_template: { label: "Code / Overlay", cls: "bg-amber-500/25 text-amber-200 border-amber-400/40" },
+  still_motion: { label: "Still Motion", cls: "bg-slate-500/25 text-slate-200 border-slate-400/40" },
+};
+
+const REMAKE_LABEL: Record<string, string> = {
+  film_live: "Shooting Plan",
+  ai_video_gen: "AI Video Prompt",
+  code_overlay: "Remotion / Caption Spec",
+  ken_burns_still: "Ken Burns Spec",
+};
 
 interface AdAnalysisModalProps {
   ad: ScrapedAd | null;
@@ -45,23 +66,70 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
   const [chatQuestion, setChatQuestion] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatReply, setChatReply] = useState<AdChatResponse | null>(null);
+  const [videoMd, setVideoMd] = useState<VideoMdExport | null>(null);
+  const [showVideoMd, setShowVideoMd] = useState(false);
+  const [loadingVideoMd, setLoadingVideoMd] = useState(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ad) {
       setAnalysis(null);
       setChatReply(null);
       setChatQuestion("");
+      setVideoMd(null);
+      setShowVideoMd(false);
       return;
     }
     setLoading(true);
     setError(null);
     setChatReply(null);
+    setVideoMd(null);
+    setShowVideoMd(false);
     api
       .getAdAnalysis(ad.id)
       .then((data) => setAnalysis(data))
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load analysis"))
       .finally(() => setLoading(false));
   }, [ad]);
+
+  async function ensureVideoMd(): Promise<VideoMdExport | null> {
+    if (!ad) return null;
+    if (videoMd) return videoMd;
+    setLoadingVideoMd(true);
+    try {
+      const pkg = await api.getAdVideoMd(ad.id);
+      setVideoMd(pkg);
+      return pkg;
+    } catch {
+      return null;
+    } finally {
+      setLoadingVideoMd(false);
+    }
+  }
+
+  async function handleCopyText(key: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  async function handleCopyVideoMd() {
+    const pkg = await ensureVideoMd();
+    if (pkg) {
+      await handleCopyText("videomd", pkg.video_md);
+    }
+  }
+
+  async function handleToggleVideoMd() {
+    if (!showVideoMd) {
+      await ensureVideoMd();
+    }
+    setShowVideoMd((prev) => !prev);
+  }
 
   async function handleChatWithAd(customQuestion?: string) {
     if (!ad) return;
@@ -356,54 +424,168 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
                 </div>
               </div>
 
-              {/* FRAME-BY-FRAME BREAKDOWN & 3-SLOT REVERSE-ENGINEERING */}
+              {/* SHOT-BY-SHOT PRODUCTION FORENSICS, VIDEO.md EXPORT & 3-SLOT REVERSE-ENGINEERING */}
               <div className="bg-[#1C2421] text-[#F8F6F0] rounded-2xl p-5 border border-[#0A5C36] space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#137A4B] text-white">
-                      <Clapperboard className="w-3 h-3" />
-                      Frame-by-Frame Scene Teardown
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/15 pb-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#137A4B] text-white">
+                        <Clapperboard className="w-3 h-3" />
+                        Shot-by-Shot Forensics &amp; Remake Engine
+                      </span>
+                      {analysis.video_breakdown.production_mix_verdict && (
+                        <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-[#A8D5BA] border border-white/15">
+                          Made~: {analysis.video_breakdown.production_mix_verdict}
+                        </span>
+                      )}
                     </div>
                     <h3 className="font-[family-name:var(--font-barlow-condensed)] text-xl font-bold uppercase tracking-wide mt-1">
-                      Scene Pacing &amp; How to Reverse-Engineer Better Performing Videos
+                      Filmed vs. AI vs. Code Breakdown &amp; How to Remake Each Shot
                     </h3>
                   </div>
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span className="px-2.5 py-1 rounded-lg bg-white/10 font-mono">
                       00:{String(analysis.video_breakdown.duration_seconds).padStart(2, "0")} · {analysis.video_breakdown.aspect_ratio}
                     </span>
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0A5C36] font-semibold">
                       <VolumeX className="w-3 h-3" /> {analysis.video_breakdown.audio_behavior}
                     </span>
+                    <button
+                      type="button"
+                      onClick={handleToggleVideoMd}
+                      disabled={loadingVideoMd}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold cursor-pointer"
+                    >
+                      <FileCode2 className="w-3.5 h-3.5 text-[#A8D5BA]" />
+                      {showVideoMd ? "Hide VIDEO.md" : `VIDEO.md (~${analysis.video_breakdown.videomd_token_estimate ?? 450} tok)`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyVideoMd}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[#D4E6DB] font-semibold cursor-pointer"
+                    >
+                      {copiedKey === "videomd" ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-300" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      {copiedKey === "videomd" ? "Copied" : "Copy"}
+                    </button>
+                    <a
+                      href={`${API_BASE}/api/v1/ads/${ad.id}/video-md?raw=true`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#137A4B] hover:bg-[#0A5C36] text-white font-semibold"
+                    >
+                      <Download className="w-3.5 h-3.5" /> .md
+                    </a>
                   </div>
                 </div>
 
-                {/* 3-Beat Timeline */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  {analysis.video_breakdown.timeline_beats.map((beat, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-xl bg-white/8 border border-white/15 p-3.5 flex flex-col justify-between gap-2"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-mono font-bold text-[#A8D5BA]">
-                            {beat.timestamp}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0A5C36] text-white">
-                            {beat.product_frame_pct}% Frame
-                          </span>
-                        </div>
-                        <div className="text-xs font-bold text-white mt-1.5">{beat.phase}</div>
-                        <p className="text-[11px] text-[#D4E3DA] mt-1 leading-relaxed">
-                          {beat.visual_action}
-                        </p>
-                      </div>
-                      <div className="pt-2 border-t border-white/10 text-[10px] text-[#A8D5BA] font-medium">
-                        {beat.caption_or_audio}
-                      </div>
+                {/* Expandable Open VIDEO.md Layered Agent Spec */}
+                {showVideoMd && videoMd && (
+                  <div className="rounded-xl bg-black/55 border border-[#137A4B]/70 p-3.5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="font-mono text-[#A8D5BA] font-bold">
+                        {videoMd.filename} · Open VIDEO.md v1 ({videoMd.token_estimate} est. tokens · MCP tool: get_ad_video_md)
+                      </span>
+                      <span className="text-[#C8DDD0]">
+                        Observed visuals (seen) separated from inferred production methods (made~)
+                      </span>
                     </div>
-                  ))}
+                    <pre className="text-[11px] font-mono text-[#DCECE2] overflow-x-auto max-h-60 overflow-y-auto whitespace-pre-wrap leading-relaxed bg-black/40 rounded-lg p-3 border border-white/10">
+                      {videoMd.video_md}
+                    </pre>
+                  </div>
+                )}
+
+                {/* Shot-by-Shot Forensic Timeline & Per-Shot Remake Blueprints */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {analysis.video_breakdown.timeline_beats.map((beat, idx) => {
+                    const prodKey = beat.production_method || "live_action";
+                    const prodBadge = PRODUCTION_BADGE[prodKey] || PRODUCTION_BADGE.live_action;
+                    const remakeTitle = REMAKE_LABEL[beat.remake_method || "film_live"] || "Remake Plan";
+                    const copyId = `shot-${idx}`;
+                    return (
+                      <div
+                        key={idx}
+                        className="rounded-xl bg-white/8 border border-white/15 p-3.5 flex flex-col justify-between gap-2.5"
+                      >
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="text-[11px] font-mono font-bold text-[#A8D5BA]">
+                              S0{idx + 1} · {beat.timestamp}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border ${prodBadge.cls}`}>
+                                {prodBadge.label}
+                                {beat.origin_confidence === "observed" ? "" : "~"}
+                              </span>
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#0A5C36] text-white">
+                                {beat.product_frame_pct}%
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="text-xs font-bold text-white">{beat.phase}</div>
+                          <p className="text-[11px] text-[#D4E3DA] leading-relaxed">
+                            {beat.visual_action}
+                          </p>
+
+                          {/* Camera, Lighting, Color & Cut Forensics */}
+                          {(beat.camera_spec || beat.lighting_setup) && (
+                            <div className="rounded-lg bg-black/30 border border-white/10 p-2 space-y-1 text-[10px] text-[#CBE0D2]">
+                              {beat.camera_spec && (
+                                <div className="flex items-start gap-1.5">
+                                  <Camera className="w-3 h-3 text-[#A8D5BA] shrink-0 mt-0.5" />
+                                  <span>{beat.camera_spec}</span>
+                                </div>
+                              )}
+                              {beat.lighting_setup && (
+                                <div className="flex items-start gap-1.5">
+                                  <Sun className="w-3 h-3 text-amber-300 shrink-0 mt-0.5" />
+                                  <span>
+                                    {beat.lighting_setup}
+                                    {beat.transition ? ` · Cut: ${beat.transition}` : ""}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Per-Shot Remake Blueprint (Shooting Plan / AI Prompt / Remotion Spec) */}
+                          {beat.remake_blueprint && (
+                            <div className="rounded-lg bg-[#063B23]/80 border border-[#137A4B]/70 p-2.5 space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-[#A8D5BA]">
+                                  Remake: {remakeTitle}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyText(copyId, beat.remake_blueprint || "")}
+                                  className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                                >
+                                  {copiedKey === copyId ? (
+                                    <Check className="w-2.5 h-2.5 text-emerald-300" />
+                                  ) : (
+                                    <Copy className="w-2.5 h-2.5" />
+                                  )}
+                                  {copiedKey === copyId ? "Copied" : "Copy"}
+                                </button>
+                              </div>
+                              <p className="text-[10px] text-[#E1EFE6] leading-snug">
+                                {beat.remake_blueprint}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-2 border-t border-white/10 text-[10px] text-[#A8D5BA] font-medium">
+                          {beat.caption_or_audio}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 {/* 3-Slot SP Multi-Video Replication Plan */}

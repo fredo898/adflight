@@ -170,14 +170,22 @@ async def run_multimodal_video_ai_scan(
             # Inline Gemini multimodal supports up to ~18 MB MP4 directly
             if len(vid_bytes) <= 18 * 1024 * 1024:
                 b64_video = base64.b64encode(vid_bytes).decode("ascii")
+                # Adopted from JuneYaooo/rea-video (Apache-2.0): dense FPS sampling for short clips
+                # so fast 0-3s Amazon hooks, jump cuts, and caption swaps are not missed at 1 fps.
+                raw_dur = int((ad.raw_payload or {}).get("duration_seconds") or 15)
+                sample_fps = 4.0 if raw_dur <= 30 else 2.0
                 prompt = (
-                    f"You are an Amazon Sponsored Brands Video Creative Director analyzing a live competitor video "
-                    f"for brand '{ad.brand_name}' on keyword '{ad.search_keyword}' (ASIN: {ad.asin}). "
+                    f"You are an Amazon Sponsored Brands Video Creative Director & forensic video reverse-engineer "
+                    f"analyzing a live competitor video for brand '{ad.brand_name}' on keyword '{ad.search_keyword}' (ASIN: {ad.asin}). "
                     f"We benchmark videos against our database of {corpus['total_videos_indexed']} Amazon videos. "
-                    "Watch every frame of this video and return strict JSON with keys:\n"
-                    "- 'ai_summary': 2-3 sentence breakdown of what physically happens in the video and why it works or falls short.\n"
-                    "- 'visual_elements_detected': list of 4-5 specific visual elements, captions, camera angles, or props you actually see.\n"
-                    "- 'timeline_beats': list of 3 objects with keys 'timestamp', 'phase', 'visual_action', 'caption_or_audio', 'product_frame_pct' (int 30-90).\n"
+                    "Watch every shot closely and strictly separate directly observed visuals from inferred production methods. "
+                    "Return strict JSON with keys:\n"
+                    "- 'ai_summary': 2-3 sentence breakdown of what physically happens in the video, how it was produced (live action vs AI vs 3D vs code overlay), and why it works or falls short.\n"
+                    "- 'visual_elements_detected': list of 4-5 specific visual elements, captions, camera angles, or props you actually observe.\n"
+                    "- 'timeline_beats': list of 3-5 shot objects with keys: 'timestamp', 'phase', 'visual_action', 'caption_or_audio', "
+                    "'product_frame_pct' (int 30-90), 'production_method' (one of: live_action, ai_generated, 3d_render, code_template, still_motion), "
+                    "'origin_confidence' ('observed'), 'camera_spec', 'lighting_setup', 'color_grade', 'transition', "
+                    "'remake_method' (one of: film_live, ai_video_gen, code_overlay, ken_burns_still), and 'remake_blueprint' (actionable shooting plan, AI video prompt, or Remotion caption spec).\n"
                     "- 'improvement_recommendations': list of 3 objects with keys 'area', 'gap', 'action' tailored to beat this exact video on Amazon."
                 )
                 gemini_url = (
@@ -188,7 +196,10 @@ async def run_multimodal_video_ai_scan(
                     "contents": [
                         {
                             "parts": [
-                                {"inline_data": {"mime_type": "video/mp4", "data": b64_video}},
+                                {
+                                    "inline_data": {"mime_type": "video/mp4", "data": b64_video},
+                                    "video_metadata": {"fps": sample_fps},
+                                },
                                 {"text": prompt},
                             ]
                         }

@@ -89,7 +89,34 @@ def test_full_creative_pipeline():
 
         ai_scan = client.post(f"/api/v1/ads/{ad['id']}/video-ai-analyze")
         assert ai_scan.status_code == 200
-        assert len(ai_scan.json()["visual_elements_detected"]) >= 3
+        scan_json = ai_scan.json()
+        assert len(scan_json["visual_elements_detected"]) >= 3
+        assert scan_json["video_breakdown"]["production_mix_verdict"]
+        assert scan_json["video_breakdown"]["timeline_beats"][0]["production_method"]
+        assert scan_json["video_breakdown"]["timeline_beats"][0]["remake_blueprint"]
+
+        # 3c. Open VIDEO.md layered export (JSON + raw markdown + MCP tool)
+        vmd_json = client.get(f"/api/v1/ads/{ad['id']}/video-md")
+        assert vmd_json.status_code == 200
+        assert "format: videomd" in vmd_json.json()["video_md"]
+        assert "videomd-timeline" in vmd_json.json()["video_md"]
+
+        vmd_raw = client.get(f"/api/v1/ads/{ad['id']}/video-md?raw=true")
+        assert vmd_raw.status_code == 200
+        assert "text/markdown" in vmd_raw.headers["content-type"]
+        assert "format: videomd" in vmd_raw.text
+
+        mcp_vmd = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {"name": "get_ad_video_md", "arguments": {"ad_id": ad["id"]}},
+            },
+        )
+        assert mcp_vmd.status_code == 200
+        assert "format: videomd" in mcp_vmd.json()["result"]["content"][0]["text"]
 
         # 4. Brand asset upload
         upload = client.post(

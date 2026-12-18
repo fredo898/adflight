@@ -153,6 +153,14 @@ class VideoBeat(BaseModel):
     visual_action: str
     caption_or_audio: str
     product_frame_pct: int
+    production_method: str = "live_action"
+    origin_confidence: str = "inferred"
+    camera_spec: str = ""
+    lighting_setup: str = ""
+    color_grade: str = ""
+    transition: str = "Hard Cut"
+    remake_method: str = "film_live"
+    remake_blueprint: str = ""
 
 
 class SpVideoFeatureSlot(BaseModel):
@@ -174,9 +182,24 @@ class VideoBreakdown(BaseModel):
     audio_behavior: str
     product_frame_coverage_pct: int
     hook_score: int
+    production_mix_verdict: str = "100% Live Action (Filmed)"
+    production_breakdown: dict[str, int] = Field(default_factory=dict)
+    videomd_token_estimate: int = 450
     compliance_flags: list[str]
     timeline_beats: list[VideoBeat]
     sp_multi_video_slots: list[SpVideoFeatureSlot]
+
+
+class VideoMdExportOut(BaseModel):
+    ad_id: str
+    brand_name: str
+    asin: str | None = None
+    filename: str
+    token_estimate: int
+    production_mix_verdict: str
+    production_breakdown: dict[str, int]
+    shots_count: int
+    video_md: str
 
 
 class AdAnalysisOut(BaseModel):

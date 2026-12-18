@@ -216,6 +216,60 @@
         }
       }
     },
+    "/api/v1/ads/{ad_id}/video-md": {
+      "get": {
+        "tags": [
+          "Ads Discovery Library"
+        ],
+        "summary": "Export layered VIDEO.md shot-by-shot reverse-engineering spec (pass ?raw=true for direct text/markdown download)",
+        "operationId": "export_ad_video_md_api_v1_ads__ad_id__video_md_get",
+        "parameters": [
+          {
+            "name": "ad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ad Id"
+            }
+          },
+          {
+            "name": "raw",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true, returns raw text/markdown VIDEO.md file instead of JSON.",
+              "default": false,
+              "title": "Raw"
+            },
+            "description": "When true, returns raw text/markdown VIDEO.md file instead of JSON."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoMdExportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ads/{ad_id}/chat": {
       "post": {
         "tags": [
@@ -5400,6 +5454,46 @@
           "product_frame_pct": {
             "type": "integer",
             "title": "Product Frame Pct"
+          },
+          "production_method": {
+            "type": "string",
+            "title": "Production Method",
+            "default": "live_action"
+          },
+          "origin_confidence": {
+            "type": "string",
+            "title": "Origin Confidence",
+            "default": "inferred"
+          },
+          "camera_spec": {
+            "type": "string",
+            "title": "Camera Spec",
+            "default": ""
+          },
+          "lighting_setup": {
+            "type": "string",
+            "title": "Lighting Setup",
+            "default": ""
+          },
+          "color_grade": {
+            "type": "string",
+            "title": "Color Grade",
+            "default": ""
+          },
+          "transition": {
+            "type": "string",
+            "title": "Transition",
+            "default": "Hard Cut"
+          },
+          "remake_method": {
+            "type": "string",
+            "title": "Remake Method",
+            "default": "film_live"
+          },
+          "remake_blueprint": {
+            "type": "string",
+            "title": "Remake Blueprint",
+            "default": ""
           }
         },
         "type": "object",
@@ -5442,6 +5536,23 @@
             "type": "integer",
             "title": "Hook Score"
           },
+          "production_mix_verdict": {
+            "type": "string",
+            "title": "Production Mix Verdict",
+            "default": "100% Live Action (Filmed)"
+          },
+          "production_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Production Breakdown"
+          },
+          "videomd_token_estimate": {
+            "type": "integer",
+            "title": "Videomd Token Estimate",
+            "default": 450
+          },
           "compliance_flags": {
             "items": {
               "type": "string"
@@ -5478,6 +5589,68 @@
           "sp_multi_video_slots"
         ],
         "title": "VideoBreakdown"
+      },
+      "VideoMdExportOut": {
+        "properties": {
+          "ad_id": {
+            "type": "string",
+            "title": "Ad Id"
+          },
+          "brand_name": {
+            "type": "string",
+            "title": "Brand Name"
+          },
+          "asin": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asin"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "token_estimate": {
+            "type": "integer",
+            "title": "Token Estimate"
+          },
+          "production_mix_verdict": {
+            "type": "string",
+            "title": "Production Mix Verdict"
+          },
+          "production_breakdown": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Production Breakdown"
+          },
+          "shots_count": {
+            "type": "integer",
+            "title": "Shots Count"
+          },
+          "video_md": {
+            "type": "string",
+            "title": "Video Md"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ad_id",
+          "brand_name",
+          "filename",
+          "token_estimate",
+          "production_mix_verdict",
+          "production_breakdown",
+          "shots_count",
+          "video_md"
+        ],
+        "title": "VideoMdExportOut"
       },
       "VideoPullRequest": {
         "properties": {

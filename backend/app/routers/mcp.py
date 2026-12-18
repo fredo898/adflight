@@ -26,6 +26,7 @@ from app.services.ad_analysis_service import analyze_scraped_ad
 from app.services.ai_providers import generate_ad_creatives
 from app.services.amazon_compliance import evaluate_creative_compliance
 from app.services.datadoe_service import push_creative_via_datadoe
+from app.services.videomd_exporter import build_video_md_document
 
 router = APIRouter(tags=["AdFlight MCP Server"])
 
@@ -34,14 +35,29 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "name": "analyze_ad_creative",
         "description": (
             "Run Multimodal Video AI & Cross-Database Pattern Benchmarking on a Sponsored Brands Video or ad: "
-            "detects visual elements, compares against all indexed videos in AdFlight's database, and recommends "
-            "concrete frame-by-frame improvements and a 3-slot SP Multi-Video plan."
+            "detects visual elements, shot-level production origin (live/AI/3D/code), camera & lighting forensics, "
+            "and recommends concrete frame-by-frame remake plans and a 3-slot SP Multi-Video plan."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "ad_id": {"type": "string", "description": "ID of the ad from the Ads Library"},
                 "keyword": {"type": "string", "description": "Optional keyword to analyze the top ad for if ad_id is omitted"},
+            },
+        },
+    },
+    {
+        "name": "get_ad_video_md",
+        "description": (
+            "Return a layered, token-efficient VIDEO.md shot-by-shot reverse-engineering spec (L0 front-matter card, "
+            "L1 overview, L2 videomd-timeline separating observed visuals from inferred made~ production methods, and "
+            "L3 per-shot shooting plans / AI video prompts / Remotion specs) for any Amazon ad in the library."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "ad_id": {"type": "string", "description": "ID of the ad from the Ads Library"},
+                "keyword": {"type": "string", "description": "Optional keyword if ad_id is omitted"},
             },
         },
     },
@@ -257,6 +273,23 @@ async def _execute_tool(name: str, args: dict[str, Any], db: Session) -> dict[st
         if not ad:
             return {"error": "No matching ad found in Ads Library"}
         return analyze_scraped_ad(ad, db=db)
+
+    if name == "get_ad_video_md":
+        ad = None
+        if args.get("ad_id"):
+            ad = db.query(ScrapedAd).filter(ScrapedAd.id == args["ad_id"]).first()
+        elif args.get("keyword"):
+            ad = (
+                db.query(ScrapedAd)
+                .filter(ScrapedAd.search_keyword.ilike(f"%{args['keyword']}%"))
+                .first()
+            )
+        else:
+            ad = db.query(ScrapedAd).filter(ScrapedAd.video_url.isnot(None)).first() or db.query(ScrapedAd).first()
+        if not ad:
+            return {"error": "No matching ad found in Ads Library"}
+        analysis = analyze_scraped_ad(ad, db=db)
+        return build_video_md_document(ad, analysis)
 
     if name == "get_sponsored_ads_performance":
         query = db.query(KeywordCreativePerformance)

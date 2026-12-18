@@ -21,6 +21,7 @@ import type {
   StrategistResponse,
   ThreadMessage,
   UsageLedgerEntry,
+  VideoMdExport,
   WorkspaceOverview,
 } from "./types";
 
@@ -91,6 +92,7 @@ export const api = {
   getAdAnalysis: (adId: string) => request<AdAnalysis>(`/api/v1/ads/${adId}/analysis`),
   runVideoAiScan: (adId: string) =>
     request<AdAnalysis>(`/api/v1/ads/${adId}/video-ai-analyze`, { method: "POST" }),
+  getAdVideoMd: (adId: string) => request<VideoMdExport>(`/api/v1/ads/${adId}/video-md`),
   chatWithAd: (adId: string, payload: { question: string; asset_ids?: string[] }) =>
     request<AdChatResponse>(`/api/v1/ads/${adId}/chat`, {
       method: "POST",
