@@ -14,7 +14,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   Star,
   Tag,
 } from "lucide-react";
@@ -55,10 +54,8 @@ export function AdsLibraryPanel({
   const [activeKeyword, setActiveKeyword] = useState<string>("All");
   const [searchText, setSearchText] = useState("");
   const [scrapeKeyword, setScrapeKeyword] = useState("insulated water bottle");
-  const [videoAsins, setVideoAsins] = useState("B0D8J2ZB8P, B0BZYCJK89");
   const [marketplace, setMarketplace] = useState("US");
   const [scraping, setScraping] = useState(false);
-  const [pullingVideos, setPullingVideos] = useState(false);
   const [scrapeMessage, setScrapeMessage] = useState<string | null>(null);
   const [showScrapeForm, setShowScrapeForm] = useState(false);
 
@@ -129,32 +126,6 @@ export function AdsLibraryPanel({
     return mixed.length > 0 ? mixed : filteredAds.slice(0, 3);
   }, [compact, filteredAds, activeType, selectedBrands, activeKeyword]);
 
-  async function handlePullLiveVideos() {
-    const parsedAsins = videoAsins
-      .split(/[,\s]+/)
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean);
-    setPullingVideos(true);
-    setScrapeMessage(null);
-    try {
-      const res = await api.pullLiveVideos({
-        asins: parsedAsins.length ? parsedAsins : ["B0D8J2ZB8P"],
-        search_keyword: scrapeKeyword.trim() || "insulated water bottle",
-        marketplace,
-        max_reviews_scan: 35,
-      });
-      setScrapeMessage(
-        `Live MP4 pull complete: found ${res.received_count} Amazon MP4 video(s) (${res.cleaned_inserted_count} newly added, ${res.duplicates_skipped} already in library).`
-      );
-      setActiveType("Running Videos");
-      await onRefresh();
-    } catch (err) {
-      setScrapeMessage(err instanceof Error ? err.message : "Live video pull failed");
-    } finally {
-      setPullingVideos(false);
-    }
-  }
-
   async function handlePullAds(e: React.FormEvent) {
     e.preventDefault();
     if (!scrapeKeyword.trim()) return;
@@ -209,7 +180,7 @@ export function AdsLibraryPanel({
                 type="text"
                 value={scrapeKeyword}
                 onChange={(e) => setScrapeKeyword(e.target.value)}
-                placeholder="Amazon search keyword (e.g. school water bottle)"
+                placeholder="Amazon keyword to pull live SB Banners & SB Video MP4s (e.g. protein powder, hiking backpack)"
                 className="w-full px-3 py-1.5 text-sm rounded-lg border border-[#C6D1C8] bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]"
               />
             </div>
@@ -228,31 +199,10 @@ export function AdsLibraryPanel({
               disabled={scraping}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0A5C36] hover:bg-[#063B23] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
             >
-              {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-              {scraping ? "Pulling Live Amazon..." : "Pull Search Ads"}
+              {scraping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Film className="w-3.5 h-3.5" />}
+              {scraping ? "Pulling Live SB Banners & Videos (~35s)..." : "Pull Live SB Banners & Videos"}
             </button>
           </form>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#DFDFD6]">
-            <div className="flex-1 min-w-[200px]">
-              <input
-                type="text"
-                value={videoAsins}
-                onChange={(e) => setVideoAsins(e.target.value)}
-                placeholder="Amazon ASINs for live MP4 video pull (e.g. B0D8J2ZB8P, B0BZYCJK89)"
-                className="w-full px-3 py-1.5 text-xs font-mono rounded-lg border border-[#C6D1C8] bg-white focus:outline-none focus:ring-2 focus:ring-[#0A5C36]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={handlePullLiveVideos}
-              disabled={pullingVideos}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1C2421] hover:bg-[#063B23] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-            >
-              {pullingVideos ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Film className="w-3.5 h-3.5" />}
-              {pullingVideos ? "Pulling Live MP4 Videos (~30s)..." : "Pull Live MP4 Videos"}
-            </button>
-          </div>
 
           {scrapeMessage && (
             <div className="w-full text-xs text-[#0A5C36] font-medium flex items-center gap-1.5">
@@ -442,7 +392,7 @@ export function AdsLibraryPanel({
                           </div>
                         </div>
                         <span className="absolute bottom-1 left-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/85 text-[#A8D5BA]">
-                          {ad.video_url ? "▶ PLAYABLE MP4" : isSpVideo ? "00:10 SILENT" : "00:15 SBV"}
+                          {ad.video_url ? "▶ LIVE SB VIDEO" : isSpVideo ? "00:10 SILENT" : "00:15 SBV"}
                         </span>
                       </>
                     )}

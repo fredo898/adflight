@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     # Live Amazon search discovery configuration (internal backend)
     apify_api_token: str = ""
-    apify_amazon_ads_actor_id: str = "santamaria-automations/amazon-search-scraper"
+    apify_amazon_ads_actor_id: str = "molded_mountainpass/amazon-ads-scraper"
 
     # AI Studio & Strategist providers
     ai_default_provider: Literal["mock", "gemini", "openai"] = "mock"
