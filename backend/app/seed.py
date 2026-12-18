@@ -1268,3 +1268,91 @@ def seed_database(db: Session) -> None:
         ]
         db.add_all(starter_projects)
         db.commit()
+
+    # Idempotent upsert for Healthy Earth Snacks bespoke creatives (runs safely on persistent PostgreSQL too)
+    if db.query(BrandAsset).filter(BrandAsset.id == "asset-healthyearth-bowl").first() is None:
+        db.add_all(
+            [
+                BrandAsset(
+                    id="asset-healthyearth-bowl",
+                    title="Healthy Earth Harvest Mix — Olive-Wood Scoop Macro Hero",
+                    brand_name="Healthy Earth Snacks",
+                    asset_type="Lifestyle",
+                    mime_type="image/jpeg",
+                    file_url="/demo/healthy-earth-harvest-bowl.jpg",
+                    width=1344,
+                    height=768,
+                    uploaded_by="AdFlight Creative Studio",
+                    tags=["healthy-earth", "nuts-dried-fruit", "macro-hook", "zero-text"],
+                ),
+                BrandAsset(
+                    id="asset-healthyearth-pouch",
+                    title="Healthy Earth Variety Pouch — Workspace Grab-and-Go Keyframe",
+                    brand_name="Healthy Earth Snacks",
+                    asset_type="Video",
+                    mime_type="image/jpeg",
+                    file_url="/demo/healthy-earth-workspace-pack.jpg",
+                    duration_seconds=15,
+                    width=1344,
+                    height=768,
+                    uploaded_by="AdFlight Creative Studio",
+                    tags=["healthy-earth", "office-snacks", "sbv-keyframe"],
+                ),
+            ]
+        )
+        db.commit()
+
+    if db.query(CreativeVariant).filter(CreativeVariant.id == "creative-healthyearth-sb-a").first() is None:
+        db.add_all(
+            [
+                CreativeVariant(
+                    id="creative-healthyearth-sb-a",
+                    batch_id="batch-healthyearth-q4",
+                    variant_label="Variant A (Whole-Food Macro)",
+                    ad_type="Sponsored Brand",
+                    brand_name="Healthy Earth Snacks",
+                    headline="Whole Roasted Nuts & Real Fruit. Zero Junk.",
+                    body_copy="Heart Smart Harvest & Feel Good Feast variety mixes — fresh almonds, cashews, walnuts, golden raisins & apricots.",
+                    cta_text="Shop Variety Packs",
+                    prompt_used="Reverse-engineered against Nut Cravings & Veratify on 'healthy snacks variety pack': 1200x628 zero-text macro whole-ingredient pour at 65% frame fill.",
+                    provider="gemini",
+                    model_name="adflight-nano-banana-studio",
+                    image_url="/demo/healthy-earth-harvest-bowl.jpg",
+                    reference_ad_ids=[],
+                    asset_ids=["asset-healthyearth-bowl"],
+                    approval_status="approved",
+                    share_token="rev-healthyearth-a",
+                    reviewer_note="Outperforms cluttered snack-box collages with 65% whole-ingredient mobile contrast.",
+                    credits_spent=0,
+                ),
+                CreativeVariant(
+                    id="creative-healthyearth-sbv-b",
+                    batch_id="batch-healthyearth-q4",
+                    variant_label="Variant B (15s Office & Travel SBV)",
+                    ad_type="Sponsored Brands Video",
+                    brand_name="Healthy Earth Snacks",
+                    headline="Clean Grab-and-Go Fuel for Work & Travel.",
+                    body_copy="15s Muted-Autoplay SB Video: 0-3s olive-wood scoop pour hook -> clear-window pouch desk grab -> 3-blend variety payoff.",
+                    cta_text="Watch & Shop",
+                    prompt_used="15s Sponsored Brands Video reverse-engineered from Nut Cravings & Shameless MP4s: 0-2.5s macro ingredient pour + upper-third clean-label captions.",
+                    provider="gemini",
+                    model_name="adflight-video-remake-v1",
+                    image_url="/demo/healthy-earth-workspace-pack.jpg",
+                    reference_ad_ids=[],
+                    asset_ids=["asset-healthyearth-pouch", "asset-healthyearth-bowl"],
+                    approval_status="pending",
+                    share_token="rev-healthyearth-b",
+                    reviewer_note=None,
+                    credits_spent=50,
+                ),
+            ]
+        )
+        db.commit()
+
+    he_proj = db.query(CampaignProject).filter(CampaignProject.id == "proj-healthy-earth").first()
+    if he_proj and not he_proj.creative_ids:
+        he_proj.asset_ids = ["asset-healthyearth-bowl", "asset-healthyearth-pouch"]
+        he_proj.creative_ids = ["creative-healthyearth-sb-a", "creative-healthyearth-sbv-b"]
+        he_proj.current_stage = 5
+        he_proj.status = "approval"
+        db.commit()
