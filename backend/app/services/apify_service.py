@@ -33,6 +33,7 @@ SB_BANNER_IMG_RE = re.compile(
 PROD_IMG_RE = re.compile(
     r"https://m\.media-amazon\.com/images/I/[^\"'\\\s&;]+\.(?:jpg|jpeg|png|webp)"
 )
+STORE_URL_RE = re.compile(r"/stores/[^\"'\\\s&;<>]+")
 
 DEMO_IMAGES = [
     "/demo/everleaf-backpack.jpg",
@@ -206,6 +207,12 @@ def normalize_apify_item(
     dedup_basis = f"{marketplace.upper()}|{ad_type}|{brand.lower()}|{headline.lower()}|{clean_asin or ''}|{raw.videoUrl or ''}"
     dedup_hash = hashlib.sha256(dedup_basis.encode("utf-8")).hexdigest()
 
+    fallback_serp_url = f"https://www.amazon.com/s?k={keyword_clean.replace(' ', '+')}"
+    resolved_landing = (
+        raw.url
+        or (f"https://www.amazon.com/dp/{clean_asin}" if clean_asin and clean_asin.startswith("B0") else fallback_serp_url)
+    )
+
     return {
         "dedup_hash": dedup_hash,
         "asin": clean_asin,
@@ -219,7 +226,7 @@ def normalize_apify_item(
         "placement": placement,
         "image_url": image_url,
         "video_url": raw.videoUrl,
-        "landing_url": raw.url or (f"https://www.amazon.com/dp/{clean_asin}" if clean_asin and clean_asin.startswith("B0") else None),
+        "landing_url": resolved_landing,
         "rating": _safe_float(raw.stars),
         "review_count": _safe_int(raw.reviewsCount),
         "price_display": price_display,
@@ -315,7 +322,17 @@ def _extract_media_from_serp_html(html: str) -> tuple[dict[str, str], list[str],
         if img_m:
             asin_to_img[asin] = img_m.group(0)
 
-    return asin_to_video, all_videos, banner_images, asin_to_img
+    store_urls: list[str] = []
+    seen_s: set[str] = set()
+    for sm in STORE_URL_RE.finditer(html):
+        path = sm.group(0).split("?")[0]
+        full = f"https://www.amazon.com{path}"
+        if full not in seen_s and "/page/" in path or path.count("/") >= 2:
+            if full not in seen_s:
+                seen_s.add(full)
+                store_urls.append(full)
+
+    return asin_to_video, all_videos, banner_images, asin_to_img, store_urls
 
 
 def _parse_molded_mountainpass_items(
@@ -325,12 +342,14 @@ def _parse_molded_mountainpass_items(
     all_videos: list[str],
     banner_images: list[str],
     asin_to_img: dict[str, str],
+    store_urls: list[str] | None = None,
 ) -> list[RawApifyItem]:
     """Convert molded_mountainpass/amazon-ads-scraper rows + HTML media into clean RawApifyItems."""
     out: list[RawApifyItem] = []
     used_videos: set[str] = set()
     banner_idx = 0
     video_fallback_idx = 0
+    store_urls = store_urls or []
 
     for row in raw_list:
         if not isinstance(row, dict):
@@ -395,6 +414,16 @@ def _parse_molded_mountainpass_items(
             image_url = (asin_to_img.get(asin_clean) if asin_clean else None) or "/demo/green-bottle.jpg"
             desc = f"Live Sponsored Products Ad on Amazon Page {page_num} ({placement or 'SERP'})."
 
+        matched_store = next(
+            (u for u in store_urls if brand and re.sub(r"[^a-z0-9]", "", brand.lower()) in re.sub(r"[^a-z0-9]", "", u.lower())),
+            None,
+        )
+        landing_url = (
+            matched_store
+            or (f"https://www.amazon.com/dp/{asin_clean}" if asin_clean and asin_clean.startswith("B0") else None)
+            or f"https://www.amazon.com/s?k={search_keyword.replace(' ', '+')}"
+        )
+
         out.append(
             RawApifyItem(
                 asin=asin_clean,
@@ -406,6 +435,7 @@ def _parse_molded_mountainpass_items(
                 description=desc,
                 imageUrl=image_url,
                 videoUrl=video_url,
+                url=landing_url,
                 price=row.get("price"),
                 stars=_safe_float(row.get("rating")),
                 reviewsCount=_safe_int(row.get("reviewsCount")),
@@ -538,6 +568,7 @@ async def run_apify_scrape(
                 all_videos: list[str] = []
                 banner_images: list[str] = []
                 asin_to_img: dict[str, str] = {}
+                store_urls: list[str] = []
 
                 if kv_id:
                     kv_keys_resp = await client.get(
@@ -553,7 +584,7 @@ async def run_apify_scrape(
                                 headers=headers,
                             )
                             if h_resp.is_success:
-                                a2v, av, bi, a2i = _extract_media_from_serp_html(h_resp.text)
+                                a2v, av, bi, a2i, s_urls = _extract_media_from_serp_html(h_resp.text)
                                 asin_to_video.update(a2v)
                                 for v in av:
                                     if v not in all_videos:
@@ -562,9 +593,12 @@ async def run_apify_scrape(
                                     if b not in banner_images:
                                         banner_images.append(b)
                                 asin_to_img.update(a2i)
+                                for su in s_urls:
+                                    if su not in store_urls:
+                                        store_urls.append(su)
 
             parsed = _parse_molded_mountainpass_items(
-                raw_list, search_keyword, asin_to_video, all_videos, banner_images, asin_to_img
+                raw_list, search_keyword, asin_to_video, all_videos, banner_images, asin_to_img, store_urls
             )
             # Prioritize Sponsored Brands Video MP4s first, then Headline Brand Banners
             parsed.sort(key=lambda x: (not bool(x.videoUrl), x.adType != "Sponsored Brands Video", x.adType != "Sponsored Brand"))

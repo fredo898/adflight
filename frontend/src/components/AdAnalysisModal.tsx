@@ -135,27 +135,52 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
                 </h3>
                 <p className="text-xs text-[#54645C] mt-1">{ad.subheadline}</p>
               </div>
-              <div className="mt-3 pt-3 border-t border-[#EDF1ED] flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 text-[#1C2421] font-semibold">
-                  {ad.rating && (
-                    <span className="inline-flex items-center gap-0.5">
-                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                      {ad.rating}
-                      {ad.review_count ? ` (${ad.review_count.toLocaleString()})` : ""}
-                    </span>
-                  )}
-                  {ad.price_display && <span className="text-[#0A5C36] font-bold">{ad.price_display}</span>}
+              <div className="mt-3 pt-3 border-t border-[#EDF1ED] space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-[#1C2421] font-semibold">
+                    {ad.rating && (
+                      <span className="inline-flex items-center gap-0.5">
+                        <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                        {ad.rating}
+                        {ad.review_count ? ` (${ad.review_count.toLocaleString()})` : ""}
+                      </span>
+                    )}
+                    {ad.price_display && <span className="text-[#0A5C36] font-bold">{ad.price_display}</span>}
+                  </div>
                 </div>
-                {ad.landing_url && (
+                <div className="flex flex-wrap gap-1.5">
                   <a
-                    href={ad.landing_url}
+                    href={
+                      ad.landing_url ||
+                      (ad.asin && ad.asin.startsWith("B0")
+                        ? `https://www.amazon.com/dp/${ad.asin}`
+                        : `https://www.amazon.com/s?k=${encodeURIComponent(ad.search_keyword)}`)
+                    }
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0A5C36] hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#0A5C36] hover:bg-[#063B23] text-white"
                   >
-                    Amazon <ExternalLink className="w-3 h-3" />
+                    Open Ad on Amazon <ExternalLink className="w-3 h-3" />
                   </a>
-                )}
+                  <a
+                    href={`https://www.amazon.com/s?k=${encodeURIComponent(ad.search_keyword)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#CFD8D0] bg-white hover:border-[#0A5C36] text-[#063B23]"
+                  >
+                    Live SERP <ExternalLink className="w-3 h-3" />
+                  </a>
+                  {ad.video_url && (
+                    <a
+                      href={ad.video_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-[#CFD8D0] bg-[#F4F6F3] hover:border-[#0A5C36] text-[#1C2421]"
+                    >
+                      Raw MP4 <ExternalLink className="w-3 h-3" />
+                    </a>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -224,9 +249,14 @@ export function AdAnalysisModal({ ad, onClose, onGenerateUpgrade }: AdAnalysisMo
 
                   {/* Transparent Estimation Criteria */}
                   <div className="bg-white rounded-xl border border-[#D8E0D8] p-4">
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#063B23] mb-2.5 flex items-center gap-1.5">
-                      <TrendingUp className="w-3.5 h-3.5 text-[#0A5C36]" />
-                      How Spend &amp; CTR Were Estimated (Criteria)
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                      <div className="text-xs font-bold uppercase tracking-wider text-[#063B23] flex items-center gap-1.5">
+                        <TrendingUp className="w-3.5 h-3.5 text-[#0A5C36]" />
+                        How Spend &amp; CTR Are Calculated (SERP Heuristic Model)
+                      </div>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                        Directional Estimate · Public SERP Signals
+                      </span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {analysis.spend_criteria.map((c, idx) => (

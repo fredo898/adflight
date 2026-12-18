@@ -7,6 +7,7 @@ import {
   BookOpen,
   Building2,
   CheckCircle2,
+  ExternalLink,
   Film,
   Filter,
   Loader2,
@@ -443,6 +444,21 @@ export function AdsLibraryPanel({
                       </>
                     )}
                   </button>
+                  <a
+                    href={
+                      ad.landing_url ||
+                      (ad.asin && ad.asin.startsWith("B0")
+                        ? `https://www.amazon.com/dp/${ad.asin}`
+                        : `https://www.amazon.com/s?k=${encodeURIComponent(ad.search_keyword)}`)
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    title="Open Sponsored Ad on Amazon"
+                    className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-[#CFD8D0] bg-white hover:border-[#0A5C36] text-[#063B23] transition-colors"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
