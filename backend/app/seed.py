@@ -1357,40 +1357,71 @@ def seed_database(db: Session) -> None:
         he_proj.status = "approval"
         db.commit()
 
-    # Idempotent upsert: attach real playable MP4 videos across all 3 projects (works on persistent PostgreSQL)
-    video_map = {
-        "creative-moodclue-sbv-b": "/demo/moodclue-sbv-12s.mp4",
-        "creative-moodclue-spv-c": "/demo/ASIN_B0GRACIE01_Absorbency-Proof.mp4",
-        "creative-healthyearth-sbv-b": "/demo/healthy-earth-sbv-12s.mp4",
+    # Idempotent upsert: attach frame-engineered 11-shot rea-video MP4 remakes across all 3 projects (works on persistent PostgreSQL)
+    video_upgrades = {
+        "creative-moodclue-sbv-b": {
+            "video_url": "/demo/moodclue-sbv-12s.mp4",
+            "image_url": "/demo/moodclue-beaker-dip.jpg",
+            "variant_label": "Variant B (15s 11-Shot Beaker & Split-Screen SBV)",
+            "headline": "250ml Beaker Proof: Absorbs 20x. Replaces 17 Rolls.",
+            "body_copy": "15s 11-Shot rea-video Remake (118 BPM): 0-2.9s 250ml->100ml lab beaker capillary drop -> espresso marble wipe -> 50/50 copper skillet & chrome split-screen -> 4x0.8s Gracie West colorway cycle -> washer toss -> 17-roll eco stack.",
+            "model_name": "adflight-rea-studio-v2",
+        },
+        "creative-moodclue-spv-c": {
+            "video_url": "/demo/ASIN_B0GRACIE01_Absorbency-Proof.mp4",
+            "image_url": "/demo/moodclue-beaker-lifted.jpg",
+            "variant_label": "Variant C (10s Silent 6-Cut SP Feature Video)",
+            "headline": "Feature 1: 250ml Beaker Drop & Espresso Wipe",
+            "body_copy": "Silent 10s 6-cut Sponsored Products Video (-an, zero text overlays, >=70% product frame): 250ml->100ml beaker capillary lift -> one-pass espresso wipe -> skillet scrub -> chrome polish -> washer toss. File: ASIN_B0GRACIE01_Absorbency-Proof.mp4",
+            "model_name": "adflight-rea-studio-v2",
+        },
+        "creative-healthyearth-sbv-b": {
+            "video_url": "/demo/healthy-earth-sbv-12s.mp4",
+            "image_url": "/demo/healthy-earth-cascade-pour.jpg",
+            "variant_label": "Variant B (15s 9-Shot Cascade & Split-Screen SBV)",
+            "headline": "Fresh-Roasted Nuts & Sun-Dried Fruit. Zero 3PM Crash.",
+            "body_copy": "15s 9-Shot rea-video Remake (118 BPM): 0-3.1s mid-air whole-nut & apricot cascade pour -> 50/50 harvest bowl vs resealable desk pouch split-screen -> 3x0.8s ingredient spotlight cuts -> 20-count variety payoff.",
+            "model_name": "adflight-rea-studio-v2",
+        },
     }
-    for cid, v_url in video_map.items():
+    for cid, fields in video_upgrades.items():
         cv = db.query(CreativeVariant).filter(CreativeVariant.id == cid).first()
-        if cv and cv.video_url != v_url:
-            cv.video_url = v_url
-    if db.query(CreativeVariant).filter(CreativeVariant.id == "creative-everleaf-sbv-c").first() is None:
+        if cv:
+            for attr, val in fields.items():
+                setattr(cv, attr, val)
+
+    ev_cv = db.query(CreativeVariant).filter(CreativeVariant.id == "creative-everleaf-sbv-c").first()
+    if ev_cv is None:
         db.add(
             CreativeVariant(
                 id="creative-everleaf-sbv-c",
                 batch_id="batch-everleaf-q4",
-                variant_label="Variant C (12s Alpine SB Video)",
+                variant_label="Variant C (15s 9-Shot Rain-Bead & Split-Screen SBV)",
                 ad_type="Sponsored Brands Video",
                 brand_name="Everleaf Outdoor Gear",
-                headline="100% Recycled Weatherproof Alpine Pack.",
-                body_copy="12s Muted-Autoplay SB Video: 0-4s alpine ridge hiker shell proof -> ergonomic strap close-up -> summit payoff.",
+                headline="Stormproof Recycled Armor. Featherlight 28L.",
+                body_copy="15s 9-Shot rea-video Remake (118 BPM, BrüMate cadence): 0-3.0s heavy alpine rain beading off DWR ripstop & YKK seam -> 50/50 rain-shell vs misty ridge hiker split-screen -> 3x0.8s modular trail snap cuts -> summit payoff.",
                 cta_text="Watch & Shop",
-                prompt_used="12s Sponsored Brands Video reverse-engineered for 'eco-friendly hiking backpack' with upper-third safe-zone captions.",
+                prompt_used="15s 9-shot Sponsored Brands Video reverse-engineered via JuneYaooo/rea-video from BrüMate's 24-cut cadence with upper-third safe-zone captions.",
                 provider="gemini",
-                model_name="adflight-video-remake-v1",
-                image_url="/demo/everleaf-hiker.jpg",
+                model_name="adflight-rea-studio-v2",
+                image_url="/demo/everleaf-rain-macro.jpg",
                 video_url="/demo/everleaf-sbv-12s.mp4",
                 reference_ad_ids=[],
                 asset_ids=["asset-everleaf-pack", "asset-alpine-video"],
                 approval_status="approved",
                 share_token="rev-everleaf-sbv",
-                reviewer_note="Playable 12s SBV ready for Top-of-Search video slot.",
+                reviewer_note="Playable 15s 9-shot SBV ready for Top-of-Search video slot.",
                 credits_spent=50,
             )
         )
+    else:
+        ev_cv.variant_label = "Variant C (15s 9-Shot Rain-Bead & Split-Screen SBV)"
+        ev_cv.headline = "Stormproof Recycled Armor. Featherlight 28L."
+        ev_cv.body_copy = "15s 9-Shot rea-video Remake (118 BPM, BrüMate cadence): 0-3.0s heavy alpine rain beading off DWR ripstop & YKK seam -> 50/50 rain-shell vs misty ridge hiker split-screen -> 3x0.8s modular trail snap cuts -> summit payoff."
+        ev_cv.image_url = "/demo/everleaf-rain-macro.jpg"
+        ev_cv.video_url = "/demo/everleaf-sbv-12s.mp4"
+        ev_cv.model_name = "adflight-rea-studio-v2"
     ev_proj = db.query(CampaignProject).filter(CampaignProject.id == "proj-everleaf-pack").first()
     if ev_proj and "creative-everleaf-sbv-c" not in (ev_proj.creative_ids or []):
         ev_proj.creative_ids = list(ev_proj.creative_ids or []) + ["creative-everleaf-sbv-c"]

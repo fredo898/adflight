@@ -25,8 +25,9 @@ class Settings(BaseSettings):
     # AI Studio & Strategist providers
     ai_default_provider: Literal["mock", "gemini", "openai"] = "mock"
     gemini_api_key: str = ""
-    gemini_text_model: str = "gemini-2.5-flash"
-    gemini_image_model: str = "imagen-3.0-generate-002"
+    gemini_text_model: str = "gemini-4-hydrogen"
+    gemini_image_model: str = "gemini-nano-banana-3"
+    gemini_video_model: str = "gemini-omni-1.2-flash"
     openai_api_key: str = ""
     openai_text_model: str = "gpt-4o-mini"
     openai_image_model: str = "gpt-image-1"

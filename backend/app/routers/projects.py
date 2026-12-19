@@ -452,6 +452,7 @@ async def submit_project_hypothesis(
             provider=provider_used,
             model_name=item["model_name"],
             image_url=item["image_url"],
+            video_url=item.get("video_url"),
             reference_ad_ids=[a.id for a in ref_ads],
             asset_ids=[a.id for a in assets],
             approval_status="pending",

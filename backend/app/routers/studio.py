@@ -129,6 +129,7 @@ async def generate_creatives(
             provider=provider_used,
             model_name=item["model_name"],
             image_url=item["image_url"],
+            video_url=item.get("video_url"),
             reference_ad_ids=payload.reference_ad_ids,
             asset_ids=payload.asset_ids,
             approval_status="in_review",

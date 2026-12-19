@@ -34,6 +34,7 @@ from app.services.ad_analysis_service import (
 )
 from app.services.apify_service import ingest_raw_items, run_apify_scrape, run_live_video_pull
 from app.services.videomd_exporter import build_video_md_document
+from app.services.rea_frame_forensics import decompose_remote_or_local_video
 from app.services.billing_service import charge_usage_tokens
 
 router = APIRouter(prefix="/api/v1/ads", tags=["Ads Discovery Library"])
@@ -255,6 +256,41 @@ async def run_video_ai_analysis(ad_id: str, db: Session = Depends(get_db)) -> Ad
     if not ad:
         raise HTTPException(status_code=404, detail="Ad not found")
     return AdAnalysisOut(**(await analyze_scraped_ad_with_video_ai(ad, db=db)))
+
+
+@router.post(
+    "/{ad_id}/rea-decompose",
+    summary="Run real OpenCV frame-by-frame shot, motion & production forensics (JuneYaooo/rea-video engine) on the ad's MP4",
+)
+async def run_rea_frame_forensics(
+    ad_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    ad = db.query(ScrapedAd).filter(ScrapedAd.id == ad_id).first()
+    if not ad:
+        raise HTTPException(status_code=404, detail="Ad not found")
+    if not ad.video_url:
+        raise HTTPException(status_code=400, detail="This ad does not have a playable MP4 video_url.")
+    from pathlib import Path
+
+    demo_root = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "public" / "demo"
+    try:
+        forensics = await decompose_remote_or_local_video(
+            video_url=ad.video_url,
+            brand_name=ad.brand_name,
+            keyword=ad.search_keyword,
+            public_demo_root=demo_root if demo_root.is_dir() else None,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Frame-by-frame MP4 decomposition failed: {exc}") from exc
+    return {
+        "ad_id": ad.id,
+        "brand_name": ad.brand_name,
+        "asin": ad.asin,
+        "search_keyword": ad.search_keyword,
+        "video_url": ad.video_url,
+        **forensics,
+    }
 
 
 @router.get(

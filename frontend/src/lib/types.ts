@@ -668,3 +668,46 @@ export interface CorpusFlywheel {
   serp_placements_captured: SerpPlacementShare[];
   scale_projections: ScaleProjectionTier[];
 }
+
+export interface ReaShotForensic {
+  shot_index: number;
+  start_s: number;
+  end_s: number;
+  duration_s: number;
+  start_frame: number;
+  end_frame: number;
+  transition_in: string;
+  boundary_score: number;
+  camera_motion: string;
+  optical_flow_px: number;
+  production_method: string;
+  flat_block_ratio: number;
+  palette95_colors: number;
+  noise_sigma: number;
+  sat_p90: number;
+  luma_mean: number;
+  contrast_stops: number;
+  color_temperature: string;
+  lighting_setup: string;
+}
+
+export interface ReaFrameForensics {
+  ad_id: string;
+  brand_name: string;
+  asin?: string | null;
+  search_keyword: string;
+  video_url: string;
+  engine: string;
+  width: number;
+  height: number;
+  fps: number;
+  total_frames: number;
+  duration_s: number;
+  shots_count: number;
+  avg_shot_duration_s: number;
+  cuts_per_minute: number;
+  production_mix_verdict: string;
+  exploitable_weaknesses: string[];
+  gemini_omni_remake_prompt: string;
+  shots: ReaShotForensic[];
+}

@@ -29,7 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { API_BASE, api, resolveMediaUrl } from "@/lib/api";
-import type { AdAnalysis, AdChatResponse, BrandAsset, ScrapedAd, VideoMdExport } from "@/lib/types";
+import type { AdAnalysis, AdChatResponse, BrandAsset, ReaFrameForensics, ScrapedAd, VideoMdExport } from "@/lib/types";
 
 const PRODUCTION_BADGE: Record<string, { label: string; cls: string }> = {
   live_action: { label: "Live Action", cls: "bg-emerald-500/20 text-emerald-200 border-emerald-400/40" },
@@ -69,6 +69,8 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
   const [videoMd, setVideoMd] = useState<VideoMdExport | null>(null);
   const [showVideoMd, setShowVideoMd] = useState(false);
   const [loadingVideoMd, setLoadingVideoMd] = useState(false);
+  const [reaForensics, setReaForensics] = useState<ReaFrameForensics | null>(null);
+  const [loadingRea, setLoadingRea] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -78,6 +80,7 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
       setChatQuestion("");
       setVideoMd(null);
       setShowVideoMd(false);
+      setReaForensics(null);
       return;
     }
     setLoading(true);
@@ -85,6 +88,7 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
     setChatReply(null);
     setVideoMd(null);
     setShowVideoMd(false);
+    setReaForensics(null);
     api
       .getAdAnalysis(ad.id)
       .then((data) => setAnalysis(data))
@@ -155,10 +159,32 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
     try {
       const deep = await api.runVideoAiScan(ad.id);
       setAnalysis(deep);
+      if (ad.video_url) {
+        setLoadingRea(true);
+        api
+          .runReaDecompose(ad.id)
+          .then((res) => setReaForensics(res))
+          .catch(() => null)
+          .finally(() => setLoadingRea(false));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Video AI scan failed");
     } finally {
       setScanningAi(false);
+    }
+  }
+
+  async function handleRunReaForensics() {
+    if (!ad || !ad.video_url) return;
+    setLoadingRea(true);
+    setError(null);
+    try {
+      const res = await api.runReaDecompose(ad.id);
+      setReaForensics(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "OpenCV MP4 decomposition failed");
+    } finally {
+      setLoadingRea(false);
     }
   }
 
@@ -331,6 +357,16 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
                         )}
                         {scanningAi ? "Scanning Frames..." : "Run Frame-by-Frame AI"}
                       </button>
+                      {ad.video_url && (
+                        <button
+                          onClick={handleRunReaForensics}
+                          disabled={loadingRea}
+                          className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg border border-[#0A5C36]/30 bg-[#EDF5F0] hover:bg-[#DCECE3] text-[#063B23] cursor-pointer disabled:opacity-60"
+                        >
+                          {loadingRea ? <Loader2 className="w-3 h-3 animate-spin" /> : <Film className="w-3 h-3" />}
+                          {loadingRea ? "Decoding MP4..." : "OpenCV Shot Forensics"}
+                        </button>
+                      )}
                     </div>
 
                     <div className="min-w-0 bg-white rounded-xl border border-[#D8E0D8] p-3.5">
@@ -372,6 +408,40 @@ export function AdAnalysisModal({ ad, assets = [], onClose, onGenerateUpgrade }:
                       </span>
                     </div>
                     <p className="text-xs text-[#28352F] leading-relaxed">{analysis.video_ai_summary}</p>
+                    {reaForensics && (
+                      <div className="mt-3 rounded-xl bg-[#072B19] text-[#F1F5F2] p-3.5 space-y-2.5 border border-[#145334]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                            Measured OpenCV MP4 Stream ({reaForensics.width}×{reaForensics.height} · {reaForensics.fps}fps · {reaForensics.total_frames} frames · {reaForensics.shots_count} cuts · {reaForensics.cuts_per_minute}/min)
+                          </span>
+                          <button
+                            onClick={() => handleCopyText("omni", reaForensics.gemini_omni_remake_prompt)}
+                            className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 cursor-pointer"
+                          >
+                            {copiedKey === "omni" ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                            {copiedKey === "omni" ? "Copied Omni Prompt" : "Copy Gemini Omni [0-15s] Prompt"}
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1">
+                          {reaForensics.shots.map((s) => (
+                            <div key={s.shot_index} className="rounded-lg bg-white/5 border border-white/10 px-2.5 py-1.5 text-[11px]">
+                              <div className="flex items-center justify-between font-mono text-emerald-200 font-bold">
+                                <span>S{String(s.shot_index).padStart(2, "0")} {s.start_s.toFixed(1)}–{s.end_s.toFixed(1)}s</span>
+                                <span>{s.duration_s.toFixed(1)}s</span>
+                              </div>
+                              <div className="text-[10px] text-slate-300 truncate">
+                                {s.camera_motion} · flow {s.optical_flow_px}px · {s.palette95_colors} colors
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="text-[11px] text-amber-200/95 space-y-0.5">
+                          {reaForensics.exploitable_weaknesses.map((w, idx) => (
+                            <div key={idx}>• {w}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {analysis.visual_elements_detected.map((el, idx) => (
                         <span

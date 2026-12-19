@@ -465,6 +465,18 @@ def test_full_creative_pipeline():
         assert fw_data["total_creatives_stored"] >= 15
         assert len(fw_data["scale_projections"]) == 3
         assert len(fw_data["good_vs_bad_signals"]) == 4
+        assert sub_data["creatives"][0]["video_url"] is not None
+
+        # 15. Real OpenCV Frame-by-Frame Shot & Motion Forensics (JuneYaooo/rea-video engine)
+        demo_mp4 = Path(__file__).resolve().parent.parent.parent / "frontend" / "public" / "demo" / "moodclue-sbv-12s.mp4"
+        if demo_mp4.is_file():
+            from app.services.rea_frame_forensics import decompose_video_file
+
+            forensics = decompose_video_file(demo_mp4, brand_name="Moodclue", keyword="swedish dishcloth")
+            assert forensics["engine"] == "rea-video-opencv-forensics-v1"
+            assert forensics["shots_count"] >= 6
+            assert forensics["cuts_per_minute"] > 20.0
+            assert "[0-3s]" in forensics["gemini_omni_remake_prompt"]
 
     from app.database import engine
 

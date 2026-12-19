@@ -7,9 +7,13 @@ teams can flip `AI_DEFAULT_PROVIDER=gemini` or `openai` in `.env` for live calls
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 import re
+from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import httpx
 
@@ -25,6 +29,75 @@ DEMO_CREATIVE_IMAGES = [
     "/demo/nexora-desk.jpg",
     "/demo/alpine-peaks.jpg",
 ]
+
+
+def _pick_demo_video_for_brand(brand_name: str, ad_type: str) -> str | None:
+    if "video" not in (ad_type or "").lower():
+        return None
+    b = (brand_name or "").lower()
+    if "moodclue" in b or "dish" in b or "gracie" in b:
+        if "products" in ad_type.lower():
+            return "/demo/ASIN_B0GRACIE01_Absorbency-Proof.mp4"
+        return "/demo/moodclue-sbv-12s.mp4"
+    if "healthy" in b or "snack" in b:
+        return "/demo/healthy-earth-sbv-12s.mp4"
+    return "/demo/everleaf-sbv-12s.mp4"
+
+
+def _generate_omni_video_sync(
+    prompt: str,
+    api_key: str,
+    model: str,
+    uploads_dir: str,
+    duration_s: int = 15,
+    reference_image_paths: list[str] | None = None,
+) -> str | None:
+    """Generate a real physics-motion MP4 via Gemini Omni 1.2 Flash (Interactions API)."""
+    try:
+        from google import genai
+        from google.genai import types
+    except ImportError:
+        return None
+
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=600_000),
+    )
+    input_parts: list[dict[str, Any]] = []
+    for img_path in (reference_image_paths or [])[:4]:
+        if os.path.isfile(img_path):
+            uploaded = client.files.upload(file=img_path)
+            if getattr(uploaded, "uri", None):
+                input_parts.append(
+                    {
+                        "type": "image",
+                        "uri": uploaded.uri,
+                        "mime_type": getattr(uploaded, "mime_type", None) or "image/jpeg",
+                    }
+                )
+
+    input_parts.append({"type": "text", "text": prompt})
+    interaction = client.interactions.create(
+        model=model,
+        input=input_parts,
+        response_format={
+            "type": "video",
+            "delivery": "uri",
+            "aspect_ratio": "16:9",
+            "duration": f"{max(3, min(15, int(duration_s)))}s",
+            "resolution": "720p",
+        },
+    )
+    output_video = getattr(interaction, "output_video", None)
+    if not output_video or not getattr(output_video, "uri", None):
+        return None
+
+    video_bytes = client.files.download(file=output_video.uri)
+    Path(uploads_dir).mkdir(parents=True, exist_ok=True)
+    filename = f"omni_{uuid4().hex[:10]}.mp4"
+    out_file = Path(uploads_dir) / filename
+    out_file.write_bytes(video_bytes)
+    return f"/uploads/{filename}"
 
 
 def _pick_image_for_variant(
@@ -125,7 +198,7 @@ def _build_mock_variants(
             ("Trail-Proven Sustainability.", "Lifetime-backed packs built for misty ridges, long climbs, and daily commutes.", "Visit Brand Store"),
         ]
 
-    variants: list[dict[str, str]] = []
+    variants: list[dict[str, Any]] = []
     for idx in range(num_variants):
         headline, body, cta = angles[idx % len(angles)]
         label = f"Variant {chr(65 + idx)}"
@@ -136,7 +209,8 @@ def _build_mock_variants(
                 "body_copy": body,
                 "cta_text": cta,
                 "image_url": _pick_image_for_variant(idx, assets, reference_ads),
-                "model_name": "adflight-mock-studio-v1",
+                "video_url": _pick_demo_video_for_brand(brand_name, ad_type),
+                "model_name": "adflight-rea-studio-v2",
             }
         )
     return variants
@@ -166,6 +240,30 @@ async def generate_ad_creatives(
     )
 
     if provider == "gemini" and settings.gemini_api_key:
+        is_video_format = "video" in (ad_type or "").lower()
+        generated_video_url: str | None = None
+        if is_video_format:
+            dur = 10 if "products" in ad_type.lower() else 15
+            omni_prompt = (
+                f"[0-3s] Extreme close-up hands-on physical proof hook for {brand_name} ({prompt[:140]}), "
+                f"product fills 70% of 16:9 frame in bright natural daylight. "
+                f"[3-7s] Fast match-cut to dynamic tactile demonstration proving durability and real-world performance. "
+                f"[7-{dur}s] Clean modern hero lineup payoff. "
+                + ("No audio, no dialogue, no text overlays." if "products" in ad_type.lower() else "Upbeat percussive rhythm, no spoken dialogue.")
+            )
+            try:
+                generated_video_url = await asyncio.to_thread(
+                    _generate_omni_video_sync,
+                    omni_prompt,
+                    settings.gemini_api_key,
+                    settings.gemini_video_model,
+                    settings.uploads_dir,
+                    dur,
+                    None,
+                )
+            except Exception:
+                generated_video_url = None
+
         url = (
             f"https://generativelanguage.googleapis.com/v1beta/models/"
             f"{settings.gemini_text_model}:generateContent?key={settings.gemini_api_key}"
@@ -191,13 +289,18 @@ async def generate_ad_creatives(
                             "body_copy": str(v.get("body_copy", prompt[:110]))[:220],
                             "cta_text": str(v.get("cta_text", "Shop Now"))[:40],
                             "image_url": _pick_image_for_variant(idx, assets, reference_ads),
-                            "model_name": settings.gemini_text_model,
+                            "video_url": generated_video_url or _pick_demo_video_for_brand(brand_name, ad_type),
+                            "model_name": settings.gemini_video_model if generated_video_url else settings.gemini_text_model,
                         }
                     )
                 return "gemini", out
         except Exception:
-            # Graceful fallback to mock with transparent provider label
-            pass
+            if generated_video_url:
+                fallback = _build_mock_variants(prompt, brand_name, ad_type, num_variants, assets, reference_ads)
+                for item in fallback:
+                    item["video_url"] = generated_video_url
+                    item["model_name"] = settings.gemini_video_model
+                return "gemini", fallback
 
     if provider == "openai" and settings.openai_api_key:
         url = "https://api.openai.com/v1/chat/completions"

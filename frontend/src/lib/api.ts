@@ -18,6 +18,7 @@ import type {
   KeywordPerformance,
   McpToolInfo,
   ProjectLaunchResponse,
+  ReaFrameForensics,
   SbCampaignAudit,
   ScrapedAd,
   SplitTest,
@@ -151,6 +152,8 @@ export const api = {
   getAdAnalysis: (adId: string) => request<AdAnalysis>(`/api/v1/ads/${adId}/analysis`),
   runVideoAiScan: (adId: string) =>
     request<AdAnalysis>(`/api/v1/ads/${adId}/video-ai-analyze`, { method: "POST" }),
+  runReaDecompose: (adId: string) =>
+    request<ReaFrameForensics>(`/api/v1/ads/${adId}/rea-decompose`, { method: "POST" }),
   getAdVideoMd: (adId: string) => request<VideoMdExport>(`/api/v1/ads/${adId}/video-md`),
   reverseEngineerBrand: (payload: {
     brand_name: string;
