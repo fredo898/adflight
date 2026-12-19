@@ -1356,3 +1356,42 @@ def seed_database(db: Session) -> None:
         he_proj.current_stage = 5
         he_proj.status = "approval"
         db.commit()
+
+    # Idempotent upsert: attach real playable MP4 videos across all 3 projects (works on persistent PostgreSQL)
+    video_map = {
+        "creative-moodclue-sbv-b": "/demo/moodclue-sbv-12s.mp4",
+        "creative-moodclue-spv-c": "/demo/ASIN_B0GRACIE01_Absorbency-Proof.mp4",
+        "creative-healthyearth-sbv-b": "/demo/healthy-earth-sbv-12s.mp4",
+    }
+    for cid, v_url in video_map.items():
+        cv = db.query(CreativeVariant).filter(CreativeVariant.id == cid).first()
+        if cv and cv.video_url != v_url:
+            cv.video_url = v_url
+    if db.query(CreativeVariant).filter(CreativeVariant.id == "creative-everleaf-sbv-c").first() is None:
+        db.add(
+            CreativeVariant(
+                id="creative-everleaf-sbv-c",
+                batch_id="batch-everleaf-q4",
+                variant_label="Variant C (12s Alpine SB Video)",
+                ad_type="Sponsored Brands Video",
+                brand_name="Everleaf Outdoor Gear",
+                headline="100% Recycled Weatherproof Alpine Pack.",
+                body_copy="12s Muted-Autoplay SB Video: 0-4s alpine ridge hiker shell proof -> ergonomic strap close-up -> summit payoff.",
+                cta_text="Watch & Shop",
+                prompt_used="12s Sponsored Brands Video reverse-engineered for 'eco-friendly hiking backpack' with upper-third safe-zone captions.",
+                provider="gemini",
+                model_name="adflight-video-remake-v1",
+                image_url="/demo/everleaf-hiker.jpg",
+                video_url="/demo/everleaf-sbv-12s.mp4",
+                reference_ad_ids=[],
+                asset_ids=["asset-everleaf-pack", "asset-alpine-video"],
+                approval_status="approved",
+                share_token="rev-everleaf-sbv",
+                reviewer_note="Playable 12s SBV ready for Top-of-Search video slot.",
+                credits_spent=50,
+            )
+        )
+    ev_proj = db.query(CampaignProject).filter(CampaignProject.id == "proj-everleaf-pack").first()
+    if ev_proj and "creative-everleaf-sbv-c" not in (ev_proj.creative_ids or []):
+        ev_proj.creative_ids = list(ev_proj.creative_ids or []) + ["creative-everleaf-sbv-c"]
+    db.commit()

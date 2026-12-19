@@ -42,6 +42,7 @@ async def lifespan(_app: FastAPI):
         "ALTER TABLE scraped_ads ADD COLUMN sighting_count INTEGER DEFAULT 1",
         "ALTER TABLE scraped_ads ADD COLUMN learned_hook_pattern VARCHAR(80) DEFAULT '0-3s Visual Proof Hook'",
         "ALTER TABLE scraped_ads ADD COLUMN last_seen_at TIMESTAMP",
+        "ALTER TABLE creative_variants ADD COLUMN video_url VARCHAR(600)",
     ]
     for stmt in migration_stmts:
         try:

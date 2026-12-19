@@ -265,6 +265,7 @@ export interface CreativeVariant {
   provider: string;
   model_name: string;
   image_url: string;
+  video_url?: string | null;
   reference_ad_ids: string[];
   asset_ids: string[];
   approval_status: "pending" | "approved" | "not_approved" | "published" | string;

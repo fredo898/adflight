@@ -393,6 +393,7 @@ class CreativeVariantOut(BaseModel):
     provider: str
     model_name: str
     image_url: str
+    video_url: str | None = None
     reference_ad_ids: list[str]
     asset_ids: list[str]
     approval_status: str

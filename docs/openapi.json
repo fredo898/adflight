@@ -4646,6 +4646,17 @@
             "type": "string",
             "title": "Image Url"
           },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Url"
+          },
           "reference_ad_ids": {
             "items": {
               "type": "string"

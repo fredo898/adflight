@@ -204,11 +204,23 @@ export function DiscussionPanel({ creatives, onRefresh }: DiscussionPanelProps) 
                 </div>
 
                 <div className="mx-4 rounded-xl overflow-hidden aspect-[16/10] bg-[#1C2421] border border-[#E4EAE4]">
-                  <img
-                    src={resolveMediaUrl(creative.image_url)}
-                    alt={creative.headline}
-                    className="w-full h-full object-cover"
-                  />
+                  {creative.video_url ? (
+                    <video
+                      src={resolveMediaUrl(creative.video_url)}
+                      poster={resolveMediaUrl(creative.image_url)}
+                      controls
+                      muted
+                      loop
+                      playsInline
+                      className="w-full h-full object-cover bg-black"
+                    />
+                  ) : (
+                    <img
+                      src={resolveMediaUrl(creative.image_url)}
+                      alt={creative.headline}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
                 </div>
 
                 {creative.reviewer_note && (

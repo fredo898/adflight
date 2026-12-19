@@ -125,11 +125,24 @@ export default function PublicReviewPage() {
                   </div>
                   <div className="text-xs text-[#54645C] mt-1">{creative.body_copy}</div>
                 </div>
-                <img
-                  src={resolveMediaUrl(creative.image_url)}
-                  alt={creative.headline}
-                  className="w-full aspect-square object-cover"
-                />
+                {creative.video_url ? (
+                  <video
+                    src={resolveMediaUrl(creative.video_url)}
+                    poster={resolveMediaUrl(creative.image_url)}
+                    controls
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="w-full aspect-video object-cover bg-black"
+                  />
+                ) : (
+                  <img
+                    src={resolveMediaUrl(creative.image_url)}
+                    alt={creative.headline}
+                    className="w-full aspect-square object-cover"
+                  />
+                )}
                 <div className="px-3.5 py-2.5 bg-white border-t border-[#EAEFEA] flex items-center justify-between text-xs">
                   <span className="font-bold text-[#063B23] uppercase">{creative.brand_name}</span>
                   <span className="font-semibold text-[#0A5C36]">{creative.cta_text}</span>

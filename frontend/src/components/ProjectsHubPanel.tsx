@@ -1092,31 +1092,48 @@ export function ProjectsHubPanel({
                       isApproved ? "border-[#0A5C36] bg-[#F4F9F6]" : "border-[#DCE3DC] bg-white"
                     }`}
                   >
-                    <div className="flex gap-3">
-                      <img
-                        src={resolveMediaUrl(c.image_url)}
-                        alt={c.headline}
-                        className="w-20 h-20 rounded-xl object-cover border border-[#E1E8E1] shrink-0"
-                      />
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#0A5C36]/12 text-[#063B23]">
-                            {c.ad_type} · {c.variant_label}
-                          </span>
-                          <span
-                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                              isApproved
-                                ? "bg-[#0A5C36] text-white"
-                                : c.approval_status === "not_approved"
-                                ? "bg-rose-100 text-rose-900"
-                                : "bg-amber-100 text-amber-900"
-                            }`}
-                          >
-                            {c.approval_status}
-                          </span>
+                    <div className="space-y-3">
+                      {c.video_url && (
+                        <div className="rounded-xl overflow-hidden aspect-video bg-black border border-[#DCE3DC]">
+                          <video
+                            src={resolveMediaUrl(c.video_url)}
+                            poster={resolveMediaUrl(c.image_url)}
+                            controls
+                            muted
+                            loop
+                            playsInline
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <div className="text-xs font-bold text-[#1C2421]">{c.headline}</div>
-                        <div className="text-[11px] text-[#54645C] line-clamp-2">{c.body_copy}</div>
+                      )}
+                      <div className="flex gap-3">
+                        {!c.video_url && (
+                          <img
+                            src={resolveMediaUrl(c.image_url)}
+                            alt={c.headline}
+                            className="w-20 h-20 rounded-xl object-cover border border-[#E1E8E1] shrink-0"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#0A5C36]/12 text-[#063B23]">
+                              {c.ad_type} · {c.variant_label} {c.video_url ? "· ▶ MP4 VIDEO" : ""}
+                            </span>
+                            <span
+                              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                                isApproved
+                                  ? "bg-[#0A5C36] text-white"
+                                  : c.approval_status === "not_approved"
+                                  ? "bg-rose-100 text-rose-900"
+                                  : "bg-amber-100 text-amber-900"
+                              }`}
+                            >
+                              {c.approval_status}
+                            </span>
+                          </div>
+                          <div className="text-xs font-bold text-[#1C2421]">{c.headline}</div>
+                          <div className="text-[11px] text-[#54645C] line-clamp-2">{c.body_copy}</div>
+                        </div>
                       </div>
                     </div>
 

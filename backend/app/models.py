@@ -146,6 +146,7 @@ class CreativeVariant(Base):
     provider: Mapped[str] = mapped_column(String(32), default="mock")
     model_name: Mapped[str] = mapped_column(String(80), default="adflight-mock-studio-v1")
     image_url: Mapped[str] = mapped_column(String(500))
+    video_url: Mapped[str | None] = mapped_column(String(600))
     reference_ad_ids: Mapped[list] = mapped_column(JSON, default=list)
     asset_ids: Mapped[list] = mapped_column(JSON, default=list)
     approval_status: Mapped[str] = mapped_column(
